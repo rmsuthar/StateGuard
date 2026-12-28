@@ -1,6 +1,6 @@
 {
     "name": "@rsuthar/state-guard-js",
-    "version": "2.4.0",
+    "version": "2.4.1",
     "description": "Proactive DOM attribute protection library.",
     "license": "MIT",
     "author": "Ravindra M Suthar",
