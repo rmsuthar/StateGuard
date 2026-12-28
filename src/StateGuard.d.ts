@@ -45,6 +45,10 @@ declare namespace StateGuard {
         maxAttempts?: number;
         /** Tamper callback. */
         onViolation?: ViolationHandler<E> | null;
+        /** Also observe parent `childList` to revert node removal/replacement. @default false */
+        watchParent?: boolean;
+        /** Optional capability token required by `update()` / `exec()`. */
+        token?: unknown;
     }
 
     /** What `protect()` / `unprotect()` accept. */
@@ -66,7 +70,7 @@ declare namespace StateGuard {
          * changes are rolled back and the error is re-thrown.
          * @throws Error if the guard has been disconnected.
          */
-        exec<R>(fn: (el: E) => R): R;
+        exec<R>(fn: (el: E) => R, token?: unknown): R;
         /** Reset the violation counter to 0. */
         resetCount(): void;
         /** Stop guarding and release the element. Idempotent. */
@@ -107,7 +111,7 @@ declare namespace StateGuard {
          * Make an authorized change to a protected element.
          * @returns `fn`'s result, or `undefined` (without calling `fn`) if `el` is not protected.
          */
-        update<E extends Element, R>(el: E, fn: (el: E) => R): R | undefined;
+        update<E extends Element, R>(el: E, fn: (el: E) => R, token?: unknown): R | undefined;
 
         /** Stop protecting the target(s). @returns the number of guards removed. */
         unprotect(target: Target): number;

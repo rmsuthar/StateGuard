@@ -376,8 +376,11 @@ describe('options validation & environment', () => {
     test.each([
         [{ attributes: 'disabled' }, /attributes/],
         [{ attributes: [1] }, /attributes/],
+        [{ attributes: [''] }, /attributes/],
+        [{ attributes: ['   '] }, /attributes/],
         [{ maxAttempts: -1 }, /maxAttempts/],
-        [{ onViolation: 'nope' }, /onViolation/]
+        [{ onViolation: 'nope' }, /onViolation/],
+        [{ watchParent: 'yes' }, /watchParent/]
     ])('rejects invalid options %p', (opts, msg) => {
         mount('<button id="b"></button>');
         expect(() => StateGuard.protect('#b', opts)).toThrow(msg);
@@ -422,5 +425,48 @@ describe('options validation & environment', () => {
         } finally {
             Element.prototype.setAttribute = origSetAttribute;
         }
+    });
+
+    test('capability token restricts update() and exec() to authorized callers', () => {
+        const token = Symbol('cap');
+        const btn = mount('<button id="b" disabled></button>');
+        const g = StateGuard.guard(btn, { attributes: ['disabled'], token });
+
+        expect(() => StateGuard.update(btn, el => el.removeAttribute('disabled'))).toThrow(/token/);
+        expect(() => g.exec(el => el.removeAttribute('disabled'), Symbol('wrong'))).toThrow(/token/);
+        expect(btn.hasAttribute('disabled')).toBe(true);
+
+        StateGuard.update(btn, el => el.removeAttribute('disabled'), token);
+        expect(btn.hasAttribute('disabled')).toBe(false);
+    });
+
+    test('watchParent reverts node removal and replacement', async () => {
+        const onViolation = jest.fn();
+        const wrap = mount('<div id="wrap"><button id="b" disabled>Pay</button></div>');
+        const btn = wrap.firstElementChild;
+        const g = StateGuard.guard(btn, { attributes: ['disabled'], maxAttempts: 1, onViolation, watchParent: true });
+
+        btn.remove();
+        await flush();
+        expect(btn.parentNode).toBe(wrap);
+        expect(onViolation).toHaveBeenCalledTimes(1);
+        expect(onViolation.mock.calls[0][2]).toEqual({
+            attribute: 'node',
+            attemptedValue: null,
+            restoredValue: 'BUTTON'
+        });
+
+        const fake = document.createElement('span');
+        btn.replaceWith(fake);
+        await flush();
+        expect(btn.parentNode).toBe(wrap);
+        expect(fake.parentNode).toBeNull();
+        expect(onViolation).toHaveBeenCalledTimes(2);
+
+        g.disconnect();
+        btn.remove();
+        await flush();
+        expect(btn.parentNode).toBeNull();
+        expect(onViolation).toHaveBeenCalledTimes(2);
     });
 });

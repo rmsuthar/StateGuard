@@ -1,6 +1,7 @@
 // Verifies that versions, package entry points, ESM/CJS bundles, types, and CHANGELOG are in sync.
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { pathToFileURL } = require('url');
 
 const root = path.join(__dirname, '..');
@@ -24,6 +25,8 @@ async function main() {
             JSON.stringify(Object.keys(min).sort()) === JSON.stringify(Object.keys(src).sort()),
             'dist/state-guard.min.js exports do not match src/StateGuard.js'
         );
+        const gzipBytes = zlib.gzipSync(fs.readFileSync(minPath)).length;
+        check(gzipBytes <= 2500, `dist/state-guard.min.js gzipped size (${gzipBytes} B) exceeds 2500 B cap`);
     }
 
     const mjsPath = path.join(root, pkg.module);

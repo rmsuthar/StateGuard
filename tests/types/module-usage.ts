@@ -81,6 +81,11 @@ if (maybe instanceof StateGuard.Guard) {
     maybe.disconnect();
 }
 
+const token = Symbol('auth');
+const tokenGuard = StateGuard.guard(btn, { watchParent: true, token });
+tokenGuard.exec(el => { el.disabled = false; }, token);
+StateGuard.update(btn, el => { el.disabled = true; }, token);
+
 // Options can be declared separately with a specific element type.
 const inputOpts: GuardOptions<HTMLInputElement> = {
     onViolation: el => el.value
