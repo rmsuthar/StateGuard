@@ -19,7 +19,7 @@ The 2026-11-23 code review found the following problems in v1.1.0. All of them a
 | 11 | CI on the retired `upload-artifact@v3`; release tagged a stale `dist/` | Actions v4; npm `version` hook |
 | 12 | Committed `.env` and `.DS_Store`; leftover AI text and outdated examples in the docs | Removed; README rewritten |
 
-## Resolved in 2.3.0 and later
+## Resolved in 2.3.0 and 2.4.0
 
 | Issue | Fix |
 |---|---|
@@ -34,6 +34,7 @@ The 2026-11-23 code review found the following problems in v1.1.0. All of them a
 | API and prototype patchable from page JS | Frozen API/prototype/options/details, private fields, native DOM methods captured at load |
 | No React adapter or server tests | `tests/adapters.test.js` (`vm` harness, no `react` dep) and `tests/server.test.js` (mocked `express`) |
 | No coverage or size gates; manual releases | `test:coverage` thresholds, 2500 B gzip cap in `check:sync`, auto-publish on `v*` tags |
+| One parent observer per guarded element; per-record allocations | Shared `parentWatchers` observer per parent; indexed scans and single-record fast path |
 
 ## Still open
 

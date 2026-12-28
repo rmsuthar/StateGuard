@@ -9,7 +9,7 @@ protect(target, opts) / guard(el, opts)
         ├─ normalize + freeze options; capture state in private (#) fields
         ├─ save():   snap = Map{ attrName → value }   (guarded attributes only)
         ├─ watch():  MutationObserver(el, { attributes: true, attributeFilter? })
-        └─ watchParent? → MutationObserver(el.parentNode, { childList: true })
+        └─ watchParent? → join shared parentWatchers observer for el.parentNode
   └─ register: WeakMap<Element, Guard> + WeakRef in the active set
 
 Someone edits an attribute

@@ -4,7 +4,7 @@
 
 | Command | What it does |
 |---|---|
-| `npm test` | Jest: core suite in jsdom, React adapter harness, server, Node-environment, dist and `.d.ts`-sync suites (54 tests) |
+| `npm test` | Jest: core suite in jsdom, React adapter harness, server, Node-environment, dist and `.d.ts`-sync suites (55 tests) |
 | `npm run test:coverage` | Same suites with coverage; fails unless `src/StateGuard.js` meets the thresholds (branches 80%, functions/lines/statements 90%) |
 | `npm run build` | `terser` → `dist/state-guard.min.js` (keeps the `/*!` license banner) |
 | `npm run test:types` | `tsc` over `tests/types/`, which checks the `.d.ts` against real usage and `@ts-expect-error` cases |
@@ -18,7 +18,7 @@ Because the rebuild happens in the `version` hook, the release commit and tag co
 
 | File | Covers |
 |---|---|
-| `tests/state-guard.test.js` | Reverting (removed, modified, injected and SVG attributes), the revert-loop regression, thresholds and the `detail` payload, `maxAttempts: 0`, throwing callbacks, `update()` (keep, return value, rollback, async warning, re-entrancy from `onViolation`), `watchParent` removal/replacement, token gating, frozen API, single observer per element, `guard`/`unprotect`/`destruct`, option validation, no `console.clear` patch |
+| `tests/state-guard.test.js` | Reverting (removed, modified, injected and SVG attributes), the revert-loop regression, thresholds and the `detail` payload, `maxAttempts: 0`, throwing callbacks, `update()` (keep, return value, rollback, async warning, re-entrancy from `onViolation`), `watchParent` removal/replacement, shared parent observers, token gating, frozen API, single observer per element, `guard`/`unprotect`/`destruct`, option validation, no `console.clear` patch |
 | `tests/adapters.test.js` | The real `useStateGuard` source in a `vm` sandbox with stubbed React hooks: mount protection, `safeUpdate`, `resetCount`, unmount cleanup |
 | `tests/server.test.js` | `server/violation-logger.js` against a mocked `express` (no dependency installed): `TRUST_PROXY` parsing, payload validation and log sanitizing, per-IP rate limiting |
 | `tests/node-env.test.js` | The module loads with no `window` or `document` |

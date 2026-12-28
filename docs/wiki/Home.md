@@ -2,7 +2,7 @@
 
 StateGuard.js watches the attributes of DOM elements and reverts changes that did not go through its own update gateway. The typical use is keeping a `disabled` button disabled, or a `readonly` field read-only, when someone edits it in DevTools. With the opt-in `watchParent` mode it also reverts node removal and replacement.
 
-- **Package:** `@rsuthar/state-guard-js` (v2.3.0, MIT)
+- **Package:** `@rsuthar/state-guard-js` (v2.4.0, MIT)
 - **Runtime:** browsers (needs `MutationObserver`); safe to import in Node and during SSR — nothing touches the DOM at load time
 - **Size:** one file, [src/StateGuard.js](https://github.com/rmsuthar/StateGuard/blob/main/src/StateGuard.js), about 2.2 KB gzipped, no dependencies (CI enforces a 2500 B cap)
 - **Modules:** UMD (`dist/state-guard.min.js`, the package `main`) plus a native ESM re-export (`dist/state-guard.mjs`, the `module`/`import` entry); TypeScript definitions ship in `src/`

@@ -8,7 +8,7 @@ StateGuard.unprotect(target)          // → number of guards removed
 StateGuard.isProtected(el)            // → boolean
 StateGuard.getGuard(el)               // → Guard | undefined
 StateGuard.destruct()                 // → void
-StateGuard.version                    // → '2.3.0'
+StateGuard.version                    // → '2.4.0'
 StateGuard.Guard                      // the class (advanced; not registered when constructed directly)
 ```
 
@@ -65,7 +65,7 @@ If `fn` returns a promise, a warning is logged, because changes made after an `a
 
 ## `watchParent` node protection
 
-When enabled, the guard also observes `el.parentNode` with `{ childList: true }`. If the element is removed:
+When enabled, the guard joins the shared `{ childList: true }` observer for `el.parentNode` (one observer per parent, held in a `WeakMap` and disconnected when its last guard leaves). If the element is removed:
 
 - **Replaced** (an element was added in the same mutation batch): the original element is put back with `replaceChild`, evicting the replacement.
 - **Plain removal** (`remove()`, `innerHTML` clearing): the element is re-inserted at its original position (`nextSibling`, or appended if that anchor is gone).
