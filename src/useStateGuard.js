@@ -11,6 +11,13 @@ import StateGuard from './StateGuard.js';
  * The guard is only re-created when `attributes` or `maxAttempts` change;
  * inline option objects and inline `onViolation` callbacks are safe.
  */
+function attrsEqual(a, b) {
+    if (a === b) return true;
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+}
+
 export function useStateGuard(options = {}) {
     const elRef = useRef(null);
     const guardRef = useRef(null);
@@ -18,7 +25,17 @@ export function useStateGuard(options = {}) {
     onViolationRef.current = options.onViolation;
 
     // Stable dependency key for the attribute list (arrays are new every render).
-    const attributesKey = options.attributes == null ? '"all"' : JSON.stringify(options.attributes);
+    // Contents are compared first so repeat renders skip re-serialization.
+    const attrsCacheRef = useRef(null);
+    const cached = attrsCacheRef.current;
+    const attrs = options.attributes;
+    let attributesKey;
+    if (cached && attrsEqual(cached.attrs, attrs)) {
+        attributesKey = cached.key;
+    } else {
+        attributesKey = attrs == null ? '"all"' : JSON.stringify(attrs);
+        attrsCacheRef.current = { attrs, key: attributesKey };
+    }
     const { maxAttempts } = options;
 
     useEffect(() => {

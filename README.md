@@ -146,7 +146,7 @@ onViolation: (el, count, detail) => {
 }
 ```
 
-[`server/violation-logger.js`](server/violation-logger.js) is an example Express endpoint (`npm install express`). It validates and rate-limits reports, and writes them as JSON lines. Treat reports as low-trust signals, since attackers can forge or suppress them.
+[`server/violation-logger.js`](server/violation-logger.js) is an example Express endpoint (`npm install express express-rate-limit`). It validates and rate-limits reports, and writes them as JSON lines. Treat reports as low-trust signals, since attackers can forge or suppress them.
 
 ## Limitations
 

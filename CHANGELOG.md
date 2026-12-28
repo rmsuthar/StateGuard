@@ -15,6 +15,12 @@
 - Option validation rejects empty/whitespace-only attribute names and non-boolean `watchParent`.
 - `scripts/check-sync.js` enforces a 2500 B gzipped cap on `dist/state-guard.min.js`.
 
+### Performance
+- `watchParent` record scan no longer allocates an `Array` per mutation record (indexed `NodeList` scan with early exit).
+- Violation `detail` payloads are frozen only when a callback will actually receive them (still frozen for all delivered reports).
+- A `FinalizationRegistry` prunes `activeGuards` entries for guards collected without `disconnect()`; explicit `disconnect()` unregisters eagerly.
+- `useStateGuard` compares attribute-list contents before re-serializing the dependency key, skipping `JSON.stringify` on repeat renders.
+
 ## 2.3.0 — 2026-12-28
 
 ### Added
