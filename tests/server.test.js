@@ -3,6 +3,16 @@
  */
 const fs = require('fs');
 
+jest.mock('express-rate-limit', () => opts => {
+    const hits = new Map();
+    return (req, res, next) => {
+        const count = (hits.get(req.ip) || 0) + 1;
+        hits.set(req.ip, count);
+        if (count > opts.max) return res.status(429).json(opts.message);
+        return next();
+    };
+}, { virtual: true });
+
 jest.mock('express', () => {
     const routes = {};
     const settings = {};
