@@ -38,6 +38,10 @@ Each report is written as **one JSON line** with this shape:
 
 `receivedAt` uses the server clock — the client timestamp is informational only. String fields are truncated (32–512 chars depending on the field) and stripped of control characters, which prevents log injection. If `attempts > 10`, the server also logs a CRITICAL line. That is the place to connect your alerting.
 
+## Tests
+
+`tests/server.test.js` covers the endpoint without installing `express`: it mocks the framework module, invokes the registered `POST` handler directly, and checks `TRUST_PROXY` parsing, payload validation and log sanitizing, and per-IP rate limiting.
+
 ## Production notes
 
 - The rate limiter is in memory and per process. Use a shared store (such as Redis) when running several instances.

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `watchParent` option: observes the parent's `childList` and reverts removal/replacement of the guarded element, reporting `{ attribute: 'node', ... }`.
+- `token` capability option: when set at `protect()`/`guard()` time, `update()`/`exec()` throw unless given the identical value.
+- React adapter tests (`tests/adapters.test.js`) running the real hook in a `vm` harness with stubbed React hooks.
+- Coverage gates: `npm run test:coverage` with thresholds (80% branches, 90% functions/lines/statements), run in CI.
+- Auto-publish workflow (`.github/workflows/publish.yml`): publishes to npm with provenance on `v*` tags after verifying the tag matches `package.json`.
+
+### Changed
+- Guard state moved to private (`#`) fields; the public API, `Guard.prototype`, options and `detail` payloads are frozen.
+- Native `MutationObserver` and `Element.prototype` attribute methods are captured at load time so later prototype overrides cannot blind the guard.
+- Option validation rejects empty/whitespace-only attribute names and non-boolean `watchParent`.
+- `scripts/check-sync.js` enforces a 2500 B gzipped cap on `dist/state-guard.min.js`.
+
 ## 2.3.0 — 2026-12-28
 
 ### Added

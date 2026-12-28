@@ -73,9 +73,11 @@ StateGuard.js locks DOM element attributes. If someone removes a `disabled` attr
 * **Instant reversion:** a `MutationObserver` puts unauthorized attribute changes back.
 * **Tamper reporting:** `onViolation(el, count, detail)` fires once a threshold is reached.
 * **Authorized-change gateway:** `update()` applies your own changes atomically. If the callback throws, the changes roll back.
+* **Node protection (opt-in):** `watchParent: true` reverts removal and replacement of the element itself.
+* **Capability tokens:** an optional `token` stops console one-liners from using your own `update()` gateway.
 * **React hook and Angular directive** included.
 * **TypeScript definitions** included.
-* **Small:** about 1.7 KB gzipped, with no dependencies. Safe to import during SSR.
+* **Small:** about 2.2 KB gzipped, with no dependencies. Safe to import during SSR.
 
 ## Installation
 
@@ -87,7 +89,7 @@ npm install @rsuthar/state-guard-js     # or: yarn add / pnpm add
 <script src="https://cdn.jsdelivr.net/npm/@rsuthar/state-guard-js/dist/state-guard.min.js"></script>
 ```
 
-The build is UMD: it defines a `StateGuard` global in a plain `<script>`, and `require` / `import` work under CommonJS and bundlers.
+The package ships both UMD (`dist/state-guard.min.js`) and native ESM (`dist/state-guard.mjs`) builds, so `import StateGuard, { protect } from '@rsuthar/state-guard-js'`, `require('@rsuthar/state-guard-js')`, and a plain `<script>` global all work out of the box.
 
 ## Quick start
 
@@ -119,13 +121,15 @@ Protects every element matched by `target`, which can be a CSS selector, an `Ele
 | `attributes` | `string[]` \| `'all'` | `'all'` | Attributes to guard. Attributes that were absent at snapshot time get removed if someone adds them. |
 | `maxAttempts` | `number` | `3` | Number of violations before `onViolation` starts firing. `0` and `1` both mean "from the first violation". |
 | `onViolation` | `(el, count, detail) => void` | `null` | Called on every violation once `count >= maxAttempts`. `detail` is `{ attribute, attemptedValue, restoredValue }`, where `null` means the attribute is absent. |
+| `watchParent` | `boolean` | `false` | Also revert removal/replacement of the element itself. Node violations report `{ attribute: 'node', ... }`. |
+| `token` | `unknown` | `undefined` | When set, `update()`/`exec()` throw unless given the identical value. |
 
-### `StateGuard.update(el, fn) → any`
-Runs `fn(el)` synchronously with the guard paused, then adopts the result as the new trusted state, and returns whatever `fn` returns. If `fn` throws, the changes are rolled back and the error is re-thrown. Does nothing on elements that are not protected.
+### `StateGuard.update(el, fn, token?) → any`
+Runs `fn(el)` synchronously with the guard paused, then adopts the result as the new trusted state, and returns whatever `fn` returns. If `fn` throws, the changes are rolled back and the error is re-thrown. Does nothing on elements that are not protected. When the guard was created with a `token`, the same token must be passed or `update()` throws.
 
 ### `StateGuard.guard(el, options?) → Guard`
 Protects a single element and returns its handle:
-- `guard.exec(fn)`: same as `update`
+- `guard.exec(fn, token?)`: same as `update`
 - `guard.disconnect()`
 - `guard.resetCount()`
 - `guard.count`
@@ -158,10 +162,10 @@ Tag-name selectors such as `'button'` narrow the element type, the same way `que
 ### React
 
 ```jsx
-import { useStateGuard } from '@rsuthar/state-guard-js/src/useStateGuard.js';
+import { useStateGuard } from '@rsuthar/state-guard-js/react';
 
 function PayButton() {
-  const { elRef, safeUpdate } = useStateGuard({
+  const { elRef, safeUpdate, resetCount } = useStateGuard({
     attributes: ['disabled'],
     onViolation: (el, count) => report(count)   // inline callbacks are fine
   });
@@ -170,11 +174,11 @@ function PayButton() {
 // safeUpdate(el => el.removeAttribute('disabled'));
 ```
 
-The guard is recreated only when `attributes` or `maxAttempts` change, and it disconnects on unmount. Let StateGuard own the guarded attributes: React re-rendering a guarded attribute counts as tampering, so make those changes with `safeUpdate`.
+The guard is recreated only when `attributes` or `maxAttempts` change, and it disconnects on unmount. TypeScript types are included (`src/useStateGuard.d.ts`). Let StateGuard own the guarded attributes: React re-rendering a guarded attribute counts as tampering, so make those changes with `safeUpdate`.
 
 ### Angular
 
-Add `node_modules/@rsuthar/state-guard-js/dist/state-guard.min.js` to `"scripts"` in `angular.json`. Then import the standalone `StateGuardDirective` from `src/state-guard.dir.ts`:
+Import the standalone `StateGuardDirective` from `@rsuthar/state-guard-js/angular`:
 
 ```html
 <button appStateGuard #g="stateGuard"
@@ -184,6 +188,7 @@ Add `node_modules/@rsuthar/state-guard-js/dist/state-guard.min.js` to `"scripts"
 
 ```ts
 g.update(el => el.removeAttribute('disabled'));
+g.resetCount();
 ```
 
 ## Reporting to a backend
@@ -201,7 +206,7 @@ onViolation: (el, count, detail) => {
 
 ## Limitations
 
-- Only the element's own attributes are guarded. Text, children, and replacing the node (`outerHTML`) are not detected.
+- Only the element's own attributes are guarded. Text and children are not detected, and replacing the node (`outerHTML`) is only reverted with `watchParent: true`.
 - `update()` callbacks must be synchronous.
 - Guards hold a `WeakMap`/`WeakRef` reference to their element. Call `unprotect()` or `guard.disconnect()` when you want to stop observing immediately.
 
@@ -209,6 +214,7 @@ onViolation: (el, count, detail) => {
 
 ```bash
 npm test             # Jest + jsdom
+npm run test:coverage  # Jest with coverage thresholds
 npm run test:types   # type-check the .d.ts against usage tests
 npm run check:sync   # verify versions, exports, bundles, types, and CHANGELOG
 npm run build        # dist/state-guard.min.js

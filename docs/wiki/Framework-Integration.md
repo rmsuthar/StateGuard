@@ -1,6 +1,6 @@
 # Framework Integration
 
-Both adapters are thin wrappers around `StateGuard.guard()` and use only `exec()`, `disconnect()` and `resetCount()`. They are exposed through the package `exports` map as `@rsuthar/state-guard-js/react` and `@rsuthar/state-guard-js/angular`, with TypeScript definitions included.
+Both adapters are thin wrappers around `StateGuard.guard()` and use only `exec()`, `disconnect()` and `resetCount()`. They are exposed through the package `exports` map as `@rsuthar/state-guard-js/react` and `@rsuthar/state-guard-js/angular`, with TypeScript definitions included. Neither adapter currently exposes the `watchParent` or `token` core options.
 
 ## React: `useStateGuard(options)` ([src/useStateGuard.js](https://github.com/rmsuthar/StateGuard/blob/main/src/useStateGuard.js))
 
@@ -30,7 +30,7 @@ Return value: `{ elRef, safeUpdate, resetCount }`.
 
 ## Angular: `StateGuardDirective` ([src/state-guard.dir.ts](https://github.com/rmsuthar/StateGuard/blob/main/src/state-guard.dir.ts))
 
-Import the standalone directive from `@rsuthar/state-guard-js/angular` in your component's `imports` array.
+Import the standalone directive in your component's `imports` array — it imports the core directly, so no `angular.json` script entry is needed (a `window.StateGuard` global is still accepted as a fallback):
 
 ```html
 <button appStateGuard #g="stateGuard"
@@ -41,14 +41,13 @@ Import the standalone directive from `@rsuthar/state-guard-js/angular` in your c
 ```ts
 onTamper(v: StateGuardViolation) { /* v.element, v.count, v.attribute, v.attemptedValue, v.restoredValue */ }
 unlock() { this.g.update(el => el.removeAttribute('disabled')); }
-reset() { this.g.resetCount(); }
 ```
 
-- Inputs (`protectedAttributes`, default `'all'`; `maxAttempts`, default `3`) are initialized in `ngOnInit` and updated via `ngOnChanges` if changed.
+- Inputs (`protectedAttributes`, default `'all'`; `maxAttempts`, default `3`) are picked up in `ngOnInit` **and** in `ngOnChanges` — changing either input recreates the guard with the new settings.
 - `(violation)` emits a `StateGuardViolation`, which extends the core `ViolationDetail` with `element` and `count`.
-- `update(fn)` and `resetCount()` on the exported directive instance (`#g="stateGuard"`) run the authorized-change gateway and reset the violation counter.
+- The exported directive instance (`#g="stateGuard"`) offers `update(fn)` — the authorized-change gateway, returning `fn`'s result or `undefined` before init — and `resetCount()`.
 - The same ownership rule applies as for React: don't bind guarded attributes with `[disabled]`. Change them through `update()`.
 
 ## Testing note
 
-The repository has no React or Angular toolchain, so the adapters have no automated tests. The core APIs they depend on (`guard`, `exec`, `disconnect`, `resetCount`, the `onViolation` detail) are covered by `tests/state-guard.test.js`.
+The React hook is covered by `tests/adapters.test.js`, which runs the real hook source in a `vm` sandbox against stubbed React hooks — no `react` dependency needed. It checks mount protection, `safeUpdate`, `resetCount`, and unmount cleanup. The Angular directive has no automated tests yet; the core APIs it depends on (`guard`, `exec`, `disconnect`, `resetCount`, the `onViolation` detail) are covered by `tests/state-guard.test.js`.

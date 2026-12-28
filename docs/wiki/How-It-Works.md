@@ -6,19 +6,30 @@
 protect(target, opts) / guard(el, opts)
   └─ existing guard for el? → disconnect it
   └─ new Guard(el, opts)
+        ├─ normalize + freeze options; capture state in private (#) fields
         ├─ save():   snap = Map{ attrName → value }   (guarded attributes only)
-        └─ watch():  MutationObserver(el, { attributes: true, attributeFilter? })
+        ├─ watch():  MutationObserver(el, { attributes: true, attributeFilter? })
+        └─ watchParent? → MutationObserver(el.parentNode, { childList: true })
+  └─ register: WeakMap<Element, Guard> + WeakRef in the active set
 
 Someone edits an attribute
   └─ observer callback (async microtask)
         ├─ lockDepth > 0 or disconnected → ignore
         ├─ for each guarded attribute in the batch (once per name):
-        │     if el.getAttribute(name) === snapshot value → skip (not a violation)
-        │     revert(name); count++; notify(detail) if count >= limit
+        │     if getAttribute(name) === snapshot value → skip (not a violation)
+        │     revert(name); count++; notify(frozen detail) if count >= limit
         └─ obs.takeRecords()   ← discard the records our own reverts produced
 
-update(el, fn) / guard.exec(fn)
-  └─ lockDepth++
+Someone removes/replaces the node (watchParent only)
+  └─ parent observer callback
+        ├─ lockDepth > 0 or disconnected → ignore
+        ├─ el in removedNodes?
+        │     replacement added? → parent.replaceChild(el, replacement)
+        │     else if el detached → parent.insertBefore(el, original nextSibling)
+        └─ parentObs.takeRecords(); count++; notify({ attribute: 'node', … })
+
+update(el, fn, token?) / guard.exec(fn, token?)
+  └─ token check → lockDepth++
      try   fn(el) → save()                    (success: adopt the new state)
      catch snap = prevSnap; restore() → rethrow   (failure: roll back)
      finally if lockDepth === 0: obs.takeRecords(); lockDepth--
@@ -37,12 +48,19 @@ The second safeguard also stops authorized updates from being counted. The lock 
 
 The pause mechanism is a **lock-depth counter**, not a boolean, and each `exec()` call keeps its own copy of the previous snapshot. So an `onViolation` callback (or any nested code path) can safely call `update()`/`exec()` again: the inner call re-snapshots on success or rolls back to its own entry state on failure, and the outer call only resumes the observer when the outermost level finishes. There is a regression test for calling `update()` from inside `onViolation`.
 
+## Hardening
+
+- **Private state.** Snapshots, counters, observers and the token live in `#` fields; only `el`/`count`/`active` getters and the documented methods are reachable.
+- **Frozen surface.** The exported `StateGuard` object, `Guard.prototype`, the normalized options, and every `detail` payload are `Object.freeze`d, so page scripts cannot monkey-patch the API or mutate a violation report in flight.
+- **Native capture.** `MutationObserver` and `Element.prototype`'s `getAttribute`/`setAttribute`/`removeAttribute` are captured at load time (with instance-method fallback), so later prototype overrides cannot blind inspection or reversion.
+- **Capability token.** When `token` is set, the authorized gateway throws on mismatch — console one-liners can no longer use `update()` without reading the token out of page JS first. Note `destruct()`/`unprotect()` are intentionally not gated (see [Security Model](Security-Model)).
+
 ## Scope
 
-- Only the element's own attributes are observed: no subtree, text or child changes. A replacement node (`outerHTML`, `replaceWith`) is not guarded.
+- Only the element's own attributes are observed (plus, with `watchParent`, its presence in the direct parent): no subtree, text or child changes. Without `watchParent`, a replacement node (`outerHTML`, `replaceWith`) is not guarded.
 - When `attributes` is a list, the observer uses `attributeFilter`, so unrelated attribute changes are never delivered. Membership checks use a `Set` (O(1)), and `save()` snapshots only the guarded attributes.
 - Within one observer batch, each attribute name is processed at most once (`seen` set), so a burst of edits to the same attribute counts as a single violation.
-- The registry is a `Map` that holds strong references. Call `unprotect()` or `disconnect()` when you remove guarded elements.
+- The registry is a `WeakMap` (element → guard) plus a `Set` of `WeakRef`s used only to enumerate guards for `destruct()`. Detached elements can be garbage-collected; `disconnect()` removes the guard from both eagerly.
 
 ## Module format
 

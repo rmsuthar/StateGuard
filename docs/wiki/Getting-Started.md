@@ -16,7 +16,7 @@ Module formats:
 
 - A plain `<script>` defines the `window.StateGuard` global (UMD).
 - Under CommonJS or a bundler, `require('@rsuthar/state-guard-js')` returns the same object.
-- Native ESM (`import StateGuard from '@rsuthar/state-guard-js'`) resolves to `dist/state-guard.mjs`, which re-exports the full API including named exports (`protect`, `guard`, `update`, …).
+- Native ESM (`import StateGuard, { protect } from '@rsuthar/state-guard-js'`) resolves to `dist/state-guard.mjs`, which re-exports the full API including named exports.
 - Importing is safe during SSR: the module does no DOM access at load time.
 
 ## Protect an element
@@ -32,7 +32,7 @@ Module formats:
 </script>
 ```
 
-Removing `disabled` in DevTools now puts it straight back. `detail` is `{ attribute, attemptedValue, restoredValue }`, where `null` means the attribute is absent.
+Removing `disabled` in DevTools now puts it straight back. `detail` is a frozen `{ attribute, attemptedValue, restoredValue }`, where `null` means the attribute is absent.
 
 `protect` accepts a CSS selector, a single `Element`, or a `NodeList`/array of elements, and returns the created guards. The `options` argument is optional — `StateGuard.protect('#pay')` guards all attributes with the default threshold of 3.
 
@@ -47,6 +47,33 @@ StateGuard.update(document.getElementById('pay'), el => {
 ```
 
 If you set the attribute directly (`btn.disabled = false`), StateGuard treats it as tampering and reverts it. That applies to your own code too: only changes inside `update()` (or `guard.exec()`) are authorized.
+
+## Guard against node removal (optional)
+
+By default only attributes are guarded. Pass `watchParent: true` to also revert `remove()`, `replaceWith()` and `outerHTML` replacement of the element itself:
+
+```js
+StateGuard.protect('#pay', {
+  attributes: ['disabled'],
+  watchParent: true,
+  onViolation: (el, count, detail) => console.warn(detail.attribute) // 'node' for removals
+});
+```
+
+Node violations report `{ attribute: 'node', attemptedValue, restoredValue }` with tag names, and count toward the same `maxAttempts` threshold. See [API Reference](API-Reference) for the limits (the element must already have a parent when guarded; ancestor removal is not detected).
+
+## Require a token for updates (optional)
+
+Pass a `token` at `protect()` time to stop console one-liners from using your own gateway — `update()`/`exec()` then throw unless given the matching token:
+
+```js
+const token = Symbol('pay-guard');
+StateGuard.protect('#pay', { attributes: ['disabled'], token });
+StateGuard.update(btn, el => { el.disabled = false; }, token); // ok
+StateGuard.update(btn, el => { el.disabled = false; });         // throws 'invalid update token'
+```
+
+This raises the bar; it is not access control. Page JS can still read the token, and `destruct()`/`unprotect()` are not gated. See [Security Model](Security-Model).
 
 ## Report tampering (optional)
 
