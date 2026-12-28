@@ -1,0 +1,12 @@
+# Snyk (https://snyk.io) policy file, patches or ignores known vulnerabilities.
+version: v1.25.1
+# ignores vulnerabilities until expiry date; change duration by modifying expiry date
+ignore:
+  SNYK-JS-PICOMATCH-23050693:
+    - '*':
+        reason: >-
+          Dev-only Jest transitive dependency; no upstream picomatch fix
+          available
+        expires: 2027-01-27T14:00:34.944Z
+        created: 2026-12-28T14:00:34.946Z
+patch: {}
