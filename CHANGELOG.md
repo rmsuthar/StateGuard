@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 — 2026-12-28
+## 2.3.0 — 2026-12-28
 
 ### Added
 - Native ESM entry point (`dist/state-guard.mjs`) and `package.json` `"exports"` map (`.` / `./react` / `./angular`).
