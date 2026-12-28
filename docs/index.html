@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>StateGuard.js — Proactive DOM Attribute &amp; Node Protection</title>
+  <meta name="description" content="Stop users from messing with your UI logic via the console. Instant MutationObserver reversion, capability tokens, watchParent node protection, React &amp; Angular adapters, and TypeScript definitions.">
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #ffffff;
+      --bg-dark: #0b1120;
+      --surface-light: #f8fafc;
+      --surface-dark: #111a2e;
+      --surface-elevated-light: #ffffff;
+      --surface-elevated-dark: #16223b;
+      --border-light: #e2e8f0;
+      --border-dark: #253453;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #475569;
+      --muted-dark: #94a3b8;
+      --brand-light: #0056b3;
+      --brand-dark: #38bdf8;
+      --brand-contrast-light: #ffffff;
+      --brand-contrast-dark: #082032;
+      --warn-bg-light: #fffbeb;
+      --warn-bg-dark: #291e09;
+      --warn-border-light: #f59e0b;
+      --warn-border-dark: #d97706;
+      --danger-light: #b91c1c;
+      --danger-dark: #f87171;
+      --ok-light: #15803d;
+      --ok-dark: #4ade80;
+      --code-bg-light: #0f172a;
+      --code-bg-dark: #060a14;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-elevated: var(--surface-elevated-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --brand-contrast: var(--brand-contrast-light);
+      --warn-bg: var(--warn-bg-light);
+      --warn-border: var(--warn-border-light);
+      --danger: var(--danger-light);
+      --ok: var(--ok-light);
+      --code-bg: var(--code-bg-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-elevated: var(--surface-elevated-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --brand-contrast: var(--brand-contrast-dark);
+        --warn-bg: var(--warn-bg-dark);
+        --warn-border: var(--warn-border-dark);
+        --danger: var(--danger-dark);
+        --ok: var(--ok-dark);
+        --code-bg: var(--code-bg-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-contrast: light-dark(var(--brand-contrast-light), var(--brand-contrast-dark));
+        --warn-bg: light-dark(var(--warn-bg-light), var(--warn-bg-dark));
+        --warn-border: light-dark(var(--warn-border-light), var(--warn-border-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      accent-color: var(--brand);
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    .container {
+      max-width: 1080px;
+      margin-inline: auto;
+      padding-inline: 1.25rem;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-block-end: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 3.75rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Hero */
+    .hero {
+      padding-block: 4rem 3rem;
+      border-block-end: 1px solid var(--border);
+      background: radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--brand) 14%, transparent), transparent);
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .hero h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2rem, 4.5vw, 3.15rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    .hero-sub {
+      max-width: 65ch;
+      font-size: 1.12rem;
+      color: var(--muted);
+      margin: 0 0 1.75rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--brand); text-decoration: none; }
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-contrast);
+      border-color: var(--brand);
+    }
+    .btn-sm { padding: 0.45rem 0.8rem; font-size: 0.85rem; }
+
+    .install-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0.65rem 0.5rem 1rem;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #334155; }
+
+    .callout-warn {
+      margin-top: 1.5rem;
+      padding: 0.9rem 1.1rem;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border-inline-start: 4px solid var(--warn-border);
+      font-size: 0.92rem;
+    }
+
+    /* Sections */
+    section { padding-block: 3.25rem; border-block-end: 1px solid var(--border); }
+    section:last-of-type { border-block-end: none; }
+    h2 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      letter-spacing: -0.015em;
+    }
+    .section-lead { color: var(--muted); margin: 0 0 1.75rem; max-width: 68ch; }
+
+    /* Playground */
+    .playground {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+    .demo-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px dashed var(--border);
+      margin-bottom: 1rem;
+    }
+    #demo-pay {
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: var(--brand);
+      color: var(--brand-contrast);
+      cursor: pointer;
+    }
+    #demo-pay:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      background: var(--code-bg);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 0.85rem;
+      min-height: 185px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin: 0;
+    }
+    .log-entry { margin-bottom: 0.35rem; }
+    .log-warn { color: #fbbf24; }
+    .log-ok { color: #4ade80; }
+    .log-err { color: #f87171; }
+
+    /* Feature grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+    }
+    .feature-card h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+    .feature-card p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+
+    /* Tabs (accessible, border-block-end indicator for Forced Colors Mode) */
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--border);
+      gap: 0.25rem;
+    }
+    .tablist [role="tab"] {
+      position: relative;
+      flex: none;
+      background: none;
+      border: none;
+      padding: 0.7rem 1rem;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tablist [aria-selected="true"] {
+      color: var(--brand);
+    }
+    .tablist [aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--brand);
+    }
+    .panel-wrap {
+      background: var(--code-bg);
+      color: #e2e8f0;
+      border-radius: 0 0 10px 10px;
+      padding: 1.1rem;
+      overflow-x: auto;
+    }
+    .panel-wrap pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    /* Responsive table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-elevated);
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.92rem;
+      text-align: left;
+      --label-1: "Option";
+      --label-2: "Type";
+      --label-3: "Default";
+      --label-4: "Description";
+    }
+    thead th {
+      position: sticky;
+      inset-block-start: 0;
+      background: var(--surface);
+      border-block-end: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+      z-index: 1;
+    }
+    tbody th, tbody td {
+      padding: 0.75rem 1rem;
+      border-block-end: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:last-child th, tbody tr:last-child td { border-block-end: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--muted) 14%, transparent);
+    }
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr {
+        margin-block-end: 0.75rem;
+        border-block-end: 2px solid var(--border);
+      }
+      tbody th {
+        background: var(--surface);
+        font-weight: 700;
+      }
+      tbody td { border-block-end: 1px solid var(--border); }
+      td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 600; color: var(--muted); }
+      td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 600; color: var(--muted); }
+      td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 600; color: var(--muted); }
+    }
+
+    footer {
+      padding-block: 2.25rem;
+      border-block-start: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#">🛡️ StateGuard.js</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#playground">Live Demo</a>
+        <a href="#features">Features</a>
+        <a href="#usage">Usage</a>
+        <a href="#api">API</a>
+        <a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Home.md">Wiki</a>
+        <a href="https://github.com/rmsuthar/StateGuard">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="pill-row">
+          <span class="pill">v2.3.0</span>
+          <span class="pill">~2.2 KB gzipped</span>
+          <span class="pill">Zero dependencies</span>
+          <span class="pill">UMD + ESM + TypeScript</span>
+        </div>
+        <h1>Stop users from messing with your UI logic via the console.</h1>
+        <p class="hero-sub">
+          StateGuard.js locks DOM element attributes and optionally watches parent nodes. If someone removes
+          <code>disabled</code>, injects an <code>onclick</code>, or replaces the element via DevTools,
+          StateGuard reverts it immediately and reports the attempt.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#playground">Try Live Playground</a>
+          <a class="btn" href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Home.md">Documentation Wiki</a>
+          <a class="btn" href="https://www.npmjs.com/package/@rsuthar/state-guard-js">npm Package</a>
+        </div>
+
+        <div class="install-bar">
+          <span id="install-cmd">npm install @rsuthar/state-guard-js</span>
+          <button type="button" class="copy-btn" id="copy-install">Copy</button>
+        </div>
+
+        <div class="callout-warn" role="note">
+          <strong>UX hardening, not access control:</strong> Code running in the page can still forge requests or bypass client checks. <strong>Always authorize sensitive actions on the server.</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground">
+      <div class="container">
+        <h2>Interactive Playground</h2>
+        <p class="section-lead">
+          The button below is protected with <code>attributes: ['disabled', 'class', 'onclick']</code>,
+          <code>watchParent: true</code>, and a private capability <code>token</code>. Try tampering with it:
+        </p>
+
+        <div class="playground">
+          <div class="card">
+            <h3>Protected Element</h3>
+            <div class="demo-stage" id="demo-stage">
+              <button id="demo-pay" type="button" disabled>Pay $49.00</button>
+              <span id="demo-status" style="font-size:0.85rem;color:var(--muted);">Locked</span>
+            </div>
+            <div class="demo-controls">
+              <button type="button" class="btn btn-sm" id="tamper-attr">Remove <code>disabled</code></button>
+              <button type="button" class="btn btn-sm" id="tamper-onclick">Inject <code>onclick</code></button>
+              <button type="button" class="btn btn-sm" id="tamper-replace">Replace Node</button>
+              <button type="button" class="btn btn-sm" id="tamper-update"><code>update()</code> (no token)</button>
+              <button type="button" class="btn btn-sm btn-primary" id="auth-toggle">Authorized Toggle</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Live Tamper &amp; Gateway Log</h3>
+            <pre class="log-box" id="demo-log" aria-live="polite"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <h2>Built to Resist Tampering</h2>
+        <p class="section-lead">Hardened internals with minimal overhead for production web apps.</p>
+        <div class="grid">
+          <div class="feature-card">
+            <h3>Instant Attribute Reversion</h3>
+            <p><code>MutationObserver</code> with <code>takeRecords()</code> reverts unauthorized changes in the next microtask without revert loops.</p>
+          </div>
+          <div class="feature-card">
+            <h3><code>watchParent</code> Node Protection</h3>
+            <p>Opt-in parent <code>childList</code> observer reverts <code>outerHTML</code>, <code>replaceWith()</code>, and <code>remove()</code> tampering.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Capability Tokens</h3>
+            <p>Pass a private <code>token</code> at <code>protect()</code> time so DevTools callers cannot invoke <code>StateGuard.update()</code> without it.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Atomic <code>update()</code> Rollback</h3>
+            <p>Authorized changes run synchronously with nested lock-depth support. If your callback throws, changes roll back cleanly.</p>
+          </div>
+          <div class="feature-card">
+            <h3>Hardened Runtime</h3>
+            <p>Private <code>#</code> fields, frozen public API &amp; detail payloads, cached native DOM methods, and a <code>WeakMap</code> registry.</p>
+          </div>
+          <div class="feature-card">
+            <h3>React, Angular &amp; TypeScript</h3>
+            <p>Ships native ESM + UMD builds, <code>@rsuthar/state-guard-js/react</code>, <code>@rsuthar/state-guard-js/angular</code>, and full <code>.d.ts</code> types.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage">
+      <div class="container">
+        <h2>Quick Integration</h2>
+        <p class="section-lead">Use with plain scripts, modern ESM bundlers, React, or Angular.</p>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="Integration examples">
+            <button type="button" role="tab" id="tab-esm" aria-selected="true">ESM / TypeScript</button>
+            <button type="button" role="tab" id="tab-cdn" aria-selected="false">Script / CDN</button>
+            <button type="button" role="tab" id="tab-react" aria-selected="false">React Hook</button>
+            <button type="button" role="tab" id="tab-angular" aria-selected="false">Angular Directive</button>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-esm" tabindex="0">
+            <div class="panel-wrap"><pre>import StateGuard from '@rsuthar/state-guard-js';
+
+const token = Symbol('pay-auth');
+const [guard] = StateGuard.protect('#pay', {
+  attributes: ['disabled', 'class'],
+  watchParent: true,
+  token,
+  maxAttempts: 1,
+  onViolation: (el, count, detail) =&gt; {
+    console.warn(`Tamper #${count} on ${detail.attribute}`, detail);
+  }
+});
+
+// Later, from authorized code:
+StateGuard.update(guard.el, el =&gt; { el.disabled = false; }, token);</pre></div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-cdn" hidden>
+            <div class="panel-wrap"><pre>&lt;button id="pay" disabled&gt;Pay&lt;/button&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@rsuthar/state-guard-js/dist/state-guard.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  StateGuard.protect('#pay', {
+    attributes: ['disabled', 'class'],
+    maxAttempts: 3,
+    onViolation: (el, count, detail) =&gt; {
+      navigator.sendBeacon('/api/security/violation', JSON.stringify({
+        elementId: el.id, attribute: detail.attribute, attempts: count
+      }));
+    }
+  });
+&lt;/script&gt;</pre></div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-react" hidden>
+            <div class="panel-wrap"><pre>import { useStateGuard } from '@rsuthar/state-guard-js/react';
+
+function PayButton() {
+  const { elRef, safeUpdate, resetCount } = useStateGuard({
+    attributes: ['disabled'],
+    onViolation: (el, count) =&gt; report(count)
+  });
+
+  return &lt;button ref={elRef} disabled onClick={pay}&gt;Pay&lt;/button&gt;;
+}</pre></div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-angular" hidden>
+            <div class="panel-wrap"><pre>import { StateGuardDirective } from '@rsuthar/state-guard-js/angular';
+
+// In component template:
+&lt;button appStateGuard #g="stateGuard"
+        [protectedAttributes]="['disabled']" [maxAttempts]="3"
+        (violation)="onTamper($event)"&gt;Pay&lt;/button&gt;
+
+// g.update(el =&gt; el.removeAttribute('disabled'));
+// g.resetCount();</pre></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="api">
+      <div class="container">
+        <h2 id="api-table-heading">Guard Options</h2>
+        <p class="section-lead">Passed as the second argument to <code>StateGuard.protect(target, options?)</code> or <code>StateGuard.guard(el, options?)</code>.</p>
+
+        <div tabindex="0" role="region" aria-labelledby="api-table-heading" class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>Type</th>
+                <th>Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>attributes</code></th>
+                <td><code>string[] | 'all'</code></td>
+                <td><code>'all'</code></td>
+                <td>Non-empty attribute names to guard, or <code>'all'</code>. Absent attributes are removed if injected.</td>
+              </tr>
+              <tr>
+                <th><code>maxAttempts</code></th>
+                <td><code>number</code></td>
+                <td><code>3</code></td>
+                <td>Violations before <code>onViolation</code> fires. <code>0</code> and <code>1</code> both fire from the first violation.</td>
+              </tr>
+              <tr>
+                <th><code>onViolation</code></th>
+                <td><code>(el, count, detail) =&gt; void</code></td>
+                <td><code>null</code></td>
+                <td>Receives a frozen <code>{ attribute, attemptedValue, restoredValue }</code> object.</td>
+              </tr>
+              <tr>
+                <th><code>watchParent</code></th>
+                <td><code>boolean</code></td>
+                <td><code>false</code></td>
+                <td>Observe <code>parentNode</code> to revert element removal or replacement (<code>attribute: 'node'</code>).</td>
+              </tr>
+              <tr>
+                <th><code>token</code></th>
+                <td><code>unknown</code></td>
+                <td><code>undefined</code></td>
+                <td>Capability token required by <code>StateGuard.update(el, fn, token)</code> and <code>guard.exec(fn, token)</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>MIT © Ravindra M Suthar</span>
+    <span>
+      <a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Home.md">Wiki</a> ·
+      <a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Security-Model.md">Security Model</a> ·
+      <a href="https://github.com/rmsuthar/StateGuard/blob/main/CHANGELOG.md">Changelog</a>
+    </span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/gh/rmsuthar/StateGuard@main/dist/state-guard.min.js"></script>
+  <script>
+    // Copy install command
+    document.getElementById('copy-install').addEventListener('click', async function () {
+      const text = document.getElementById('install-cmd').textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        this.textContent = 'Copied!';
+        setTimeout(() => { this.textContent = 'Copy'; }, 1500);
+      } catch (_) {}
+    });
+
+    // Accessible Tabs (keyboard Left/Right/Home/End + aria-selected)
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    function selectTab(nextTab) {
+      for (const t of tabs) {
+        const active = t === nextTab;
+        t.setAttribute('aria-selected', String(active));
+        t.tabIndex = active ? 0 : -1;
+      }
+      for (const p of panels) {
+        const show = p.getAttribute('aria-labelledby') === nextTab.id;
+        p.hidden = !show;
+        if (show) p.tabIndex = 0;
+        else p.removeAttribute('tabindex');
+      }
+    }
+    tabs.forEach((tab, idx) => {
+      tab.tabIndex = idx === 0 ? 0 : -1;
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', e => {
+        let target = null;
+        if (e.key === 'ArrowRight') target = tabs[(idx + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft') target = tabs[(idx - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') target = tabs[0];
+        else if (e.key === 'End') target = tabs[tabs.length - 1];
+        if (target) {
+          e.preventDefault();
+          selectTab(target);
+          target.focus();
+        }
+      });
+    });
+
+    // Live Playground
+    (function initPlayground() {
+      const logEl = document.getElementById('demo-log');
+      const btn = document.getElementById('demo-pay');
+      const statusEl = document.getElementById('demo-status');
+
+      function appendLog(msg, cls) {
+        const line = document.createElement('div');
+        line.className = 'log-entry ' + (cls || '');
+        line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      if (typeof StateGuard === 'undefined') {
+        appendLog('StateGuard script failed to load.', 'log-err');
+        return;
+      }
+
+      const capToken = Symbol('demo-cap');
+      StateGuard.protect(btn, {
+        attributes: ['disabled', 'class', 'onclick'],
+        maxAttempts: 1,
+        watchParent: true,
+        token: capToken,
+        onViolation: (_el, count, detail) => {
+          appendLog(
+            'Tamper #' + count + ' reverted (' + detail.attribute +
+            ': ' + JSON.stringify(detail.attemptedValue) + ' -> ' + JSON.stringify(detail.restoredValue) + ')',
+            'log-warn'
+          );
+        }
+      });
+      appendLog('StateGuard active on #demo-pay (watchParent + token).', 'log-ok');
+
+      document.getElementById('tamper-attr').addEventListener('click', () => {
+        btn.removeAttribute('disabled');
+        appendLog('Attempted: btn.removeAttribute("disabled")');
+      });
+
+      document.getElementById('tamper-onclick').addEventListener('click', () => {
+        btn.setAttribute('onclick', 'alert("hacked")');
+        appendLog('Attempted: btn.setAttribute("onclick", ...)');
+      });
+
+      document.getElementById('tamper-replace').addEventListener('click', () => {
+        const fake = document.createElement('button');
+        fake.textContent = 'Free Pay';
+        btn.replaceWith(fake);
+        appendLog('Attempted: btn.replaceWith(fakeNode)');
+      });
+
+      document.getElementById('tamper-update').addEventListener('click', () => {
+        try {
+          StateGuard.update(btn, el => { el.disabled = false; });
+        } catch (err) {
+          appendLog('Blocked update() without token: ' + err.message, 'log-err');
+        }
+      });
+
+      document.getElementById('auth-toggle').addEventListener('click', () => {
+        StateGuard.update(btn, el => {
+          el.disabled = !el.disabled;
+          statusEl.textContent = el.disabled ? 'Locked' : 'Unlocked (Authorized)';
+        }, capToken);
+        appendLog('Authorized update() with token: disabled=' + btn.disabled, 'log-ok');
+      });
+    })();
+  </script>
+</body>
+</html>
