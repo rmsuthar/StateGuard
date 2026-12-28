@@ -453,7 +453,7 @@
         <a href="#features">Features</a>
         <a href="#usage">Usage</a>
         <a href="#api">API</a>
-        <a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Home.md">Wiki</a>
+        <a href="#docs">Docs</a>
         <a href="https://github.com/rmsuthar/StateGuard">GitHub</a>
       </nav>
     </div>
@@ -465,6 +465,8 @@
         <div class="pill-row">
           <span class="pill">v2.3.0</span>
           <span class="pill">~2.2 KB gzipped</span>
+          <span class="pill">54/54 tests · 95% cov</span>
+          <span class="pill">0 Snyk issues (Code &amp; SCA)</span>
           <span class="pill">Zero dependencies</span>
           <span class="pill">UMD + ESM + TypeScript</span>
         </div>
@@ -680,6 +682,42 @@ function PayButton() {
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="docs">
+      <div class="container">
+        <h2>Verification &amp; Documentation</h2>
+        <p class="section-lead">
+          All 6 Jest suites (<strong>54/54 tests</strong>, <strong>95.1%</strong> statement coverage), TypeScript checks,
+          <code>npm run check:sync</code>, and Snyk Code &amp; SCA scans (<strong>0 open issues</strong>) are green.
+        </p>
+        <div class="grid">
+          <div class="feature-card">
+            <h3><a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Getting-Started.md">Getting Started</a></h3>
+            <p>Install via npm/CDN, protect elements, and try <code>watchParent</code> and capability <code>token</code> examples.</p>
+          </div>
+          <div class="feature-card">
+            <h3><a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/API-Reference.md">API Reference</a></h3>
+            <p>Full signatures, options, <code>Guard</code> handles, and TypeScript narrowing behavior.</p>
+          </div>
+          <div class="feature-card">
+            <h3><a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/How-It-Works.md">How It Works</a></h3>
+            <p>Observer lifecycle, <code>takeRecords()</code> loop prevention, private <code>#</code> fields, and frozen internals.</p>
+          </div>
+          <div class="feature-card">
+            <h3><a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Security-Model.md">Security Model</a></h3>
+            <p>Threat model, bypass matrix, what <code>watchParent</code> and <code>token</code> cover, and server authorization.</p>
+          </div>
+          <div class="feature-card">
+            <h3><a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Framework-Integration.md">Framework Integration</a></h3>
+            <p>Using <code>@rsuthar/state-guard-js/react</code> and <code>@rsuthar/state-guard-js/angular</code>.</p>
+          </div>
+          <div class="feature-card">
+            <h3><a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Violation-Reporting-Server.md">Violation Server &amp; CI</a></h3>
+            <p>Express logger with <code>express-rate-limit</code>, <a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Development.md">CI gates</a>, and <a href="https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Known-Issues.md">Known Issues</a>.</p>
+          </div>
         </div>
       </div>
     </section>
