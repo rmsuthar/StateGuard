@@ -7,6 +7,7 @@ jest.mock('express', () => {
     const routes = {};
     const settings = {};
     const app = {
+        disable: jest.fn(),
         set: (k, v) => { settings[k] = v; },
         get: k => settings[k],
         use: jest.fn(),
@@ -47,7 +48,9 @@ describe('server/violation-logger.js', () => {
 
     test('parses TRUST_PROXY env values properly', () => {
         process.env.TRUST_PROXY = 'true';
-        expect(require('../server/violation-logger').get('trust proxy')).toBe(true);
+        const app = require('../server/violation-logger');
+        expect(app.disable).toHaveBeenCalledWith('x-powered-by');
+        expect(app.get('trust proxy')).toBe(true);
 
         jest.resetModules();
         process.env.TRUST_PROXY = 'false';
