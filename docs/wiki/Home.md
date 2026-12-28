@@ -7,7 +7,7 @@ StateGuard.js watches the attributes of DOM elements and reverts changes that di
 - **Size:** one file, [src/StateGuard.js](https://github.com/rmsuthar/StateGuard/blob/main/src/StateGuard.js), about 2.2 KB gzipped, no dependencies (CI enforces a 2500 B cap)
 - **Modules:** UMD (`dist/state-guard.min.js`, the package `main`) plus a native ESM re-export (`dist/state-guard.mjs`, the `module`/`import` entry); TypeScript definitions ship in `src/`
 
-> **Important:** StateGuard makes casual tampering harder. It is not an access-control mechanism. Anything running in the page can still call `StateGuard.destruct()` or fetch your API directly. Always enforce permissions on the server. See [Security Model](Security-Model).
+> **Important:** StateGuard makes casual tampering harder. It is not an access-control mechanism. Anything running in the page can still call `StateGuard.destruct()` or fetch your API directly. Always enforce permissions on the server. See [Security Model](Security-Model.md).
 
 ## Repository map
 
@@ -30,8 +30,8 @@ StateGuard.js watches the attributes of DOM elements and reverts changes that di
 
 ## Quick links
 
-- New here? Start with [Getting Started](Getting-Started).
-- Integrating? See the [API Reference](API-Reference) and [Framework Integration](Framework-Integration).
-- Reporting tampering? See the [Violation Reporting Server](Violation-Reporting-Server).
-- Curious how it avoids revert loops? See [How It Works](How-It-Works).
-- Contributing? See [Development](Development) and [Known Issues](Known-Issues).
+- New here? Start with [Getting Started](Getting-Started.md).
+- Integrating? See the [API Reference](API-Reference.md) and [Framework Integration](Framework-Integration.md).
+- Reporting tampering? See the [Violation Reporting Server](Violation-Reporting-Server.md).
+- Curious how it avoids revert loops? See [How It Works](How-It-Works.md).
+- Contributing? See [Development](Development.md) and [Known Issues](Known-Issues.md).

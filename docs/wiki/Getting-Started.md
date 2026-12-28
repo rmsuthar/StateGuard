@@ -60,7 +60,7 @@ StateGuard.protect('#pay', {
 });
 ```
 
-Node violations report `{ attribute: 'node', attemptedValue, restoredValue }` with tag names, and count toward the same `maxAttempts` threshold. See [API Reference](API-Reference) for the limits (the element must already have a parent when guarded; ancestor removal is not detected).
+Node violations report `{ attribute: 'node', attemptedValue, restoredValue }` with tag names, and count toward the same `maxAttempts` threshold. See [API Reference](API-Reference.md) for the limits (the element must already have a parent when guarded; ancestor removal is not detected).
 
 ## Require a token for updates (optional)
 
@@ -73,7 +73,7 @@ StateGuard.update(btn, el => { el.disabled = false; }, token); // ok
 StateGuard.update(btn, el => { el.disabled = false; });         // throws 'invalid update token'
 ```
 
-This raises the bar; it is not access control. Page JS can still read the token, and `destruct()`/`unprotect()` are not gated. See [Security Model](Security-Model).
+This raises the bar; it is not access control. Page JS can still read the token, and `destruct()`/`unprotect()` are not gated. See [Security Model](Security-Model.md).
 
 ## Report tampering (optional)
 
@@ -88,7 +88,7 @@ onViolation: (el, count, detail) => {
 }
 ```
 
-The repo ships an example endpoint, [server/violation-logger.js](https://github.com/rmsuthar/StateGuard/blob/main/server/violation-logger.js). See [Violation Reporting Server](Violation-Reporting-Server). Treat reports as low-trust telemetry — attackers can forge or suppress them.
+The repo ships an example endpoint, [server/violation-logger.js](https://github.com/rmsuthar/StateGuard/blob/main/server/violation-logger.js). See [Violation Reporting Server](Violation-Reporting-Server.md). Treat reports as low-trust telemetry — attackers can forge or suppress them.
 
 ## Try the demo
 
@@ -96,6 +96,6 @@ Open `index.html` in a browser (serve the repo root so `src/StateGuard.js` resol
 
 ## Next steps
 
-- Full method and option reference: [API Reference](API-Reference)
-- React hook and Angular directive: [Framework Integration](Framework-Integration)
-- What StateGuard can and cannot promise: [Security Model](Security-Model)
+- Full method and option reference: [API Reference](API-Reference.md)
+- React hook and Angular directive: [Framework Integration](Framework-Integration.md)
+- What StateGuard can and cannot promise: [Security Model](Security-Model.md)

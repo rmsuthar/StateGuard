@@ -43,5 +43,5 @@ The 2026-11-23 code review found the following problems in v1.1.0. All of them a
 - **`destruct()`/`unprotect()` are ungated** even when a token is set — by design, since legitimate teardown needs them, but it bounds what the token promises.
 - **`watchParent` limits:** the element must have a parent when guarded; moves to another parent and ancestor (subtree) removal are not detected.
 - **No subtree or text protection.** Only the element's own attributes (and, with `watchParent`, its presence in the direct parent) are guarded.
-- **Framework re-renders** of guarded attributes count as tampering. This is by design and documented in [Framework Integration](Framework-Integration).
+- **Framework re-renders** of guarded attributes count as tampering. This is by design and documented in [Framework Integration](Framework-Integration.md).
 - **Extension false positives.** Browser extensions that rewrite attributes (translators, password managers) can trip the guard for legitimate users. Prefer narrow `attributes` lists and think twice before auto-punishing.

@@ -53,7 +53,7 @@ The pause mechanism is a **lock-depth counter**, not a boolean, and each `exec()
 - **Private state.** Snapshots, counters, observers and the token live in `#` fields; only `el`/`count`/`active` getters and the documented methods are reachable.
 - **Frozen surface.** The exported `StateGuard` object, `Guard.prototype`, the normalized options, and every `detail` payload are `Object.freeze`d, so page scripts cannot monkey-patch the API or mutate a violation report in flight.
 - **Native capture.** `MutationObserver` and `Element.prototype`'s `getAttribute`/`setAttribute`/`removeAttribute` are captured at load time (with instance-method fallback), so later prototype overrides cannot blind inspection or reversion.
-- **Capability token.** When `token` is set, the authorized gateway throws on mismatch — console one-liners can no longer use `update()` without reading the token out of page JS first. Note `destruct()`/`unprotect()` are intentionally not gated (see [Security Model](Security-Model)).
+- **Capability token.** When `token` is set, the authorized gateway throws on mismatch — console one-liners can no longer use `update()` without reading the token out of page JS first. Note `destruct()`/`unprotect()` are intentionally not gated (see [Security Model](Security-Model.md)).
 
 ## Scope
 

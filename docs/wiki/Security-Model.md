@@ -4,7 +4,7 @@
 
 - Reverts attribute edits made by hand in DevTools on elements it guards — typically within a microtask, before the user can interact with the tampered state.
 - With `watchParent`, reverts removal and replacement of the guarded node itself.
-- Lets you detect and report repeated tampering through `onViolation` (see [Violation Reporting Server](Violation-Reporting-Server)).
+- Lets you detect and report repeated tampering through `onViolation` (see [Violation Reporting Server](Violation-Reporting-Server.md)).
 - Gives your own code an atomic authorized-change gateway (`update()`/`exec()`) with rollback on failure, optionally gated by a capability token.
 - Resists casual API tampering: the public object and `Guard.prototype` are frozen, state lives in private fields, and native DOM methods are captured at load time so prototype overrides can't blind it.
 
