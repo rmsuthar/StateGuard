@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1 — 2026-12-28
+
+### Fixed
+- Absolute GitHub URLs in `README.md` so links resolve properly on npmjs.com.
+- Added `homepage`, `repository`, `bugs`, and `engines` metadata to `package.json`.
+
 ## 2.4.0 — 2026-12-28
 
 ### Added
