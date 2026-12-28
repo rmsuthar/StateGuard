@@ -14,7 +14,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
 
-    const VERSION = '2.4.1';
+    const VERSION = '2.4.2';
     const DEFAULT_MAX_ATTEMPTS = 3;
 
     // Capture native DOM primitives at load time so later prototype overrides
