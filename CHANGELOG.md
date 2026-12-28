@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 — 2026-12-28
 
 ### Added
 - `watchParent` option: observes the parent's `childList` and reverts removal/replacement of the guarded element, reporting `{ attribute: 'node', ... }`.
