@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.4.2 — 2026-12-28
 
 ### Added
 - Angular directive tests in `tests/adapters.test.js`: the real `state-guard.dir.ts` is transpiled with the repo's `typescript` and run in a `vm` sandbox with stubbed `@angular/core`, covering init protection, violation emission, `update()`, `resetCount()`, `ngOnChanges` recreation, and destroy cleanup.
+
+### Docs
+- Added **Performance & Scale** section to `README.md` and **~0 Idle CPU at Scale** highlight to `docs/index.html`.
 
 ## 2.4.1 — 2026-12-28
 
