@@ -395,4 +395,32 @@ describe('options validation & environment', () => {
     test('exposes a version string', () => {
         expect(StateGuard.version).toMatch(/^\d+\.\d+\.\d+$/);
     });
+
+    test('freezes API and hides Guard internals behind private fields', () => {
+        expect(Object.isFrozen(StateGuard)).toBe(true);
+        expect(Object.isFrozen(StateGuard.Guard.prototype)).toBe(true);
+
+        const btn = mount('<button id="b" disabled></button>');
+        const g = StateGuard.guard(btn, { attributes: ['disabled'] });
+        expect(g.obs).toBeUndefined();
+        expect(g.snap).toBeUndefined();
+        expect(g.lockDepth).toBeUndefined();
+        g.count = 999;
+        expect(g.count).toBe(0);
+    });
+
+    test('reverts tampering even if Element.prototype.setAttribute is overridden later', async () => {
+        const btn = mount('<button id="b" disabled></button>');
+        StateGuard.protect('#b', { attributes: ['disabled'] });
+
+        const origSetAttribute = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = () => {};
+        try {
+            btn.removeAttribute('disabled');
+            await flush();
+            expect(btn.hasAttribute('disabled')).toBe(true);
+        } finally {
+            Element.prototype.setAttribute = origSetAttribute;
+        }
+    });
 });

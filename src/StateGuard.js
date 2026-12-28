@@ -17,11 +17,33 @@
     const VERSION = '2.3.0';
     const DEFAULT_MAX_ATTEMPTS = 3;
 
+    // Capture native DOM primitives at load time so later prototype overrides
+    // cannot disable attribute inspection or reversion.
+    const NativeObserver = typeof MutationObserver === 'function' ? MutationObserver : null;
+    const elProto = typeof Element === 'function' ? Element.prototype : null;
+    const nativeGetAttr = elProto ? elProto.getAttribute : null;
+    const nativeSetAttr = elProto ? elProto.setAttribute : null;
+    const nativeRemoveAttr = elProto ? elProto.removeAttribute : null;
+
     /** @type {WeakMap<Element, Guard>} element -> active guard (does not retain detached elements) */
     const registry = new WeakMap();
     const hasWeakRef = typeof WeakRef === 'function';
     /** @type {Set<WeakRef<Guard>|Guard>} */
     const activeGuards = new Set();
+
+    function getAttr(el, name) {
+        return nativeGetAttr ? nativeGetAttr.call(el, name) : el.getAttribute(name);
+    }
+
+    function setAttr(el, name, value) {
+        if (nativeSetAttr) nativeSetAttr.call(el, name, value);
+        else el.setAttribute(name, value);
+    }
+
+    function removeAttr(el, name) {
+        if (nativeRemoveAttr) nativeRemoveAttr.call(el, name);
+        else el.removeAttribute(name);
+    }
 
     function normalizeOptions(opt) {
         const o = opt || {};
@@ -52,6 +74,18 @@
     }
 
     class Guard {
+        #el;
+        #attrs;
+        #attrSet;
+        #limit;
+        #callback;
+        #snap;
+        #count;
+        #lockDepth;
+        #active;
+        #obs;
+        #ref;
+
         /**
          * @param {Element} el
          * @param {{attributes?: string[]|'all', maxAttempts?: number,
@@ -61,93 +95,99 @@
             if (!isElement(el)) {
                 throw new TypeError('StateGuard: target must be a DOM Element');
             }
-            if (typeof MutationObserver === 'undefined') {
+            const Observer = NativeObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
+            if (!Observer) {
                 throw new Error('StateGuard: MutationObserver is not available in this environment');
             }
             const o = normalizeOptions(opt);
-            this.el = el;
-            this.attrs = o.attrs;
-            this.attrSet = o.attrs === 'all' ? null : new Set(o.attrs);
-            this.limit = o.limit;
-            this.callback = o.onViolation;
-            this.snap = new Map();
-            this.count = 0;
-            this.lockDepth = 0;
-            this.active = true;
-            this.save();
-            this.watch();
+            this.#el = el;
+            this.#attrs = o.attrs;
+            this.#attrSet = o.attrs === 'all' ? null : new Set(o.attrs);
+            this.#limit = o.limit;
+            this.#callback = o.onViolation;
+            this.#snap = new Map();
+            this.#count = 0;
+            this.#lockDepth = 0;
+            this.#active = true;
+            this.#ref = null;
+            this.#save();
+            this.#watch(Observer);
         }
+
+        get el() { return this.#el; }
+        get count() { return this.#count; }
+        get active() { return this.#active; }
 
         /** True if changes to `name` are reverted by this guard. */
         isGuarded(name) {
-            return this.attrSet === null || this.attrSet.has(name);
+            return this.#attrSet === null || this.#attrSet.has(name);
         }
 
         /** Record the element's current guarded attributes as the trusted state. */
-        save() {
-            this.snap = new Map();
-            for (const a of Array.from(this.el.attributes)) {
-                if (this.isGuarded(a.name)) this.snap.set(a.name, a.value);
+        #save() {
+            this.#snap = new Map();
+            for (const a of Array.from(this.#el.attributes)) {
+                if (this.isGuarded(a.name)) this.#snap.set(a.name, a.value);
             }
         }
 
-        watch() {
+        #watch(Observer) {
             const config = { attributes: true };
-            if (this.attrs !== 'all') config.attributeFilter = this.attrs.slice();
-            this.obs = new MutationObserver(records => this.handle(records));
-            this.obs.observe(this.el, config);
+            if (this.#attrs !== 'all') config.attributeFilter = this.#attrs.slice();
+            this.#obs = new Observer(records => this.#handle(records));
+            this.#obs.observe(this.#el, config);
         }
 
-        expected(name) {
-            return this.snap.has(name) ? this.snap.get(name) : null;
+        #expected(name) {
+            return this.#snap.has(name) ? this.#snap.get(name) : null;
         }
 
-        handle(records) {
-            if (this.lockDepth > 0 || !this.active) return;
+        #handle(records) {
+            if (this.#lockDepth > 0 || !this.#active) return;
             const seen = new Set();
             for (const r of records) {
                 const name = r.attributeName;
                 if (!name || seen.has(name) || !this.isGuarded(name)) continue;
                 seen.add(name);
 
-                const restoredValue = this.expected(name);
-                const attemptedValue = this.el.getAttribute(name);
+                const restoredValue = this.#expected(name);
+                const attemptedValue = getAttr(this.#el, name);
                 // Already matches the trusted state (e.g. changed and changed back,
                 // or a record produced by our own revert) - not a violation.
                 if (attemptedValue === restoredValue) continue;
 
-                this.revert(name);
-                this.count++;
-                this.notify({ attribute: name, attemptedValue, restoredValue });
+                this.#revert(name);
+                this.#count++;
+                this.#notify({ attribute: name, attemptedValue, restoredValue });
             }
             // Drop the records generated by our own reverts so they are never
             // re-processed (this is what prevents an infinite revert loop).
-            this.obs.takeRecords();
+            this.#obs.takeRecords();
         }
 
-        notify(detail) {
-            if (!this.callback || this.count < this.limit) return;
+        #notify(detail) {
+            if (!this.#callback || this.#count < this.#limit) return;
             try {
-                this.callback(this.el, this.count, detail);
+                this.#callback(this.#el, this.#count, detail);
             } catch (err) {
                 // A faulty callback must never disable protection.
                 if (typeof console !== 'undefined') console.error('[StateGuard] onViolation threw:', err);
             }
         }
 
-        revert(name) {
-            const value = this.expected(name);
-            if (value === null) this.el.removeAttribute(name);
-            else this.el.setAttribute(name, value);
+        #revert(name) {
+            const value = this.#expected(name);
+            if (value === null) removeAttr(this.#el, name);
+            else setAttr(this.#el, name, value);
         }
 
         /** Restore every guarded attribute to the snapshot. */
-        restore() {
-            for (const a of Array.from(this.el.attributes)) {
-                if (this.isGuarded(a.name) && !this.snap.has(a.name)) this.el.removeAttribute(a.name);
+        #restore() {
+            for (const a of Array.from(this.#el.attributes)) {
+                if (this.isGuarded(a.name) && !this.#snap.has(a.name)) removeAttr(this.#el, a.name);
             }
-            this.snap.forEach((value, name) => {
-                if (this.isGuarded(name) && this.el.getAttribute(name) !== value) this.el.setAttribute(name, value);
+            this.#snap.forEach((value, name) => {
+                if (this.isGuarded(name) && getAttr(this.#el, name) !== value) setAttr(this.#el, name, value);
             });
         }
 
@@ -159,13 +199,13 @@
          */
         exec(fn) {
             if (typeof fn !== 'function') throw new TypeError('StateGuard: update callback must be a function');
-            if (!this.active) throw new Error('StateGuard: this guard has been disconnected');
+            if (!this.#active) throw new Error('StateGuard: this guard has been disconnected');
 
-            const prevSnap = new Map(this.snap);
-            this.lockDepth++;
+            const prevSnap = new Map(this.#snap);
+            this.#lockDepth++;
             let ok = false;
             try {
-                const result = fn(this.el);
+                const result = fn(this.#el);
                 ok = true;
                 if (result && typeof result.then === 'function' && typeof console !== 'undefined') {
                     console.warn('[StateGuard] update callbacks must be synchronous; changes made after an await will be reverted.');
@@ -173,34 +213,42 @@
                 return result;
             } finally {
                 if (ok) {
-                    this.save();
+                    this.#save();
                 } else {
-                    this.snap = prevSnap;
-                    this.restore();
+                    this.#snap = prevSnap;
+                    this.#restore();
                 }
-                this.lockDepth--;
+                this.#lockDepth--;
                 // Our own mutations are authorized: discard their records once the outermost update finishes.
-                if (this.lockDepth === 0) this.obs.takeRecords();
+                if (this.#lockDepth === 0) this.#obs.takeRecords();
             }
         }
 
         /** Reset the violation counter. */
         resetCount() {
-            this.count = 0;
+            this.#count = 0;
         }
 
         /** Stop guarding and release the element. */
         disconnect() {
-            if (!this.active) return;
-            this.active = false;
-            this.obs.disconnect();
-            if (registry.get(this.el) === this) registry.delete(this.el);
-            if (this._ref) {
-                activeGuards.delete(this._ref);
-                this._ref = null;
+            if (!this.#active) return;
+            this.#active = false;
+            this.#obs.disconnect();
+            if (registry.get(this.#el) === this) registry.delete(this.#el);
+            if (this.#ref) {
+                activeGuards.delete(this.#ref);
+                this.#ref = null;
             }
         }
+
+        /** @internal */
+        _track(ref) {
+            this.#ref = ref;
+            activeGuards.add(ref);
+        }
     }
+
+    Object.freeze(Guard.prototype);
 
     function resolveTargets(target) {
         if (typeof target === 'string') {
@@ -217,12 +265,11 @@
         if (existing) existing.disconnect();
         const g = new Guard(el, opt);
         registry.set(el, g);
-        g._ref = hasWeakRef ? new WeakRef(g) : g;
-        activeGuards.add(g._ref);
+        g._track(hasWeakRef ? new WeakRef(g) : g);
         return g;
     }
 
-    return {
+    return Object.freeze({
         version: VERSION,
         Guard,
 
@@ -260,5 +307,5 @@
             }
             activeGuards.clear();
         }
-    };
+    });
 });
