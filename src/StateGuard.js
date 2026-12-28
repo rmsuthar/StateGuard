@@ -17,8 +17,11 @@
     const VERSION = '2.2.0';
     const DEFAULT_MAX_ATTEMPTS = 3;
 
-    /** @type {Map<Element, Guard>} element -> active guard */
-    const registry = new Map();
+    /** @type {WeakMap<Element, Guard>} element -> active guard (does not retain detached elements) */
+    const registry = new WeakMap();
+    const hasWeakRef = typeof WeakRef === 'function';
+    /** @type {Set<WeakRef<Guard>|Guard>} */
+    const activeGuards = new Set();
 
     function normalizeOptions(opt) {
         const o = opt || {};
@@ -192,6 +195,10 @@
             this.active = false;
             this.obs.disconnect();
             if (registry.get(this.el) === this) registry.delete(this.el);
+            if (this._ref) {
+                activeGuards.delete(this._ref);
+                this._ref = null;
+            }
         }
     }
 
@@ -210,6 +217,8 @@
         if (existing) existing.disconnect();
         const g = new Guard(el, opt);
         registry.set(el, g);
+        g._ref = hasWeakRef ? new WeakRef(g) : g;
+        activeGuards.add(g._ref);
         return g;
     }
 
@@ -245,8 +254,11 @@
 
         /** Disconnect every guard. */
         destruct: () => {
-            Array.from(registry.values()).forEach(g => g.disconnect());
-            registry.clear();
+            for (const ref of Array.from(activeGuards)) {
+                const g = hasWeakRef ? ref.deref() : ref;
+                if (g) g.disconnect();
+            }
+            activeGuards.clear();
         }
     };
 });

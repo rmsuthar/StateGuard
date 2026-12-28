@@ -203,13 +203,14 @@ onViolation: (el, count, detail) => {
 
 - Only the element's own attributes are guarded. Text, children, and replacing the node (`outerHTML`) are not detected.
 - `update()` callbacks must be synchronous.
-- Guards hold a reference to their element. Call `unprotect()` or `guard.disconnect()` when you remove guarded elements.
+- Guards hold a `WeakMap`/`WeakRef` reference to their element. Call `unprotect()` or `guard.disconnect()` when you want to stop observing immediately.
 
 ## Development
 
 ```bash
 npm test             # Jest + jsdom
 npm run test:types   # type-check the .d.ts against usage tests
+npm run check:sync   # verify versions, exports, bundles, types, and CHANGELOG
 npm run build        # dist/state-guard.min.js
 npm run release      # test → bump minor → sync version → rebuild dist → commit & tag
 ```

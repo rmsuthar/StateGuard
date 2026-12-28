@@ -19,6 +19,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run test:types
+      - run: npm run check:sync
       - name: Fail if committed dist/ is stale
         if: matrix.node == 20
         run: git diff --exit-code -- dist/state-guard.min.js || (echo "::error::dist/ is out of date - run npm run build and commit" && exit 1)

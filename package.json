@@ -48,8 +48,9 @@
         "test": "jest --forceExit --detectOpenHandles",
         "build": "mkdir -p dist && terser src/StateGuard.js -o dist/state-guard.min.js --compress --mangle --comments '/^!/'",
         "version": "node scripts/sync-version.js && npm run build && git add src/StateGuard.js dist",
-        "release": "npm test && npm run test:types && npm version minor",
-        "test:types": "tsc -p tests/types/tsconfig.json"
+        "release": "npm test && npm run test:types && npm run check:sync && npm version minor",
+        "test:types": "tsc -p tests/types/tsconfig.json",
+        "check:sync": "node scripts/check-sync.js"
     },
     "jest": {
         "testEnvironment": "jsdom",

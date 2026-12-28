@@ -1,4 +1,5 @@
-import { Directive, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Directive, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
+import StateGuard from './StateGuard';
 import type { AttributeList, Guard, StateGuardStatic, ViolationDetail } from './StateGuard';
 
 /** Payload emitted by the `(violation)` output. */
@@ -7,17 +8,10 @@ export interface StateGuardViolation extends ViolationDetail {
     count: number;
 }
 
-/**
- * StateGuard must be loaded as a global script, e.g. in angular.json:
- *   "scripts": ["node_modules/@rsuthar/state-guard-js/dist/state-guard.min.js"]
- */
 function resolveStateGuard(): StateGuardStatic {
-    const sg = (globalThis as { StateGuard?: StateGuardStatic }).StateGuard;
+    const sg = StateGuard || (globalThis as { StateGuard?: StateGuardStatic }).StateGuard;
     if (!sg || typeof sg.guard !== 'function') {
-        throw new Error(
-            '[StateGuard] global not found. Add "node_modules/@rsuthar/state-guard-js/dist/state-guard.min.js" ' +
-            'to the "scripts" array in angular.json.'
-        );
+        throw new Error('[StateGuard] Unable to resolve StateGuard runtime.');
     }
     return sg;
 }
@@ -28,15 +22,13 @@ function resolveStateGuard(): StateGuardStatic {
  *         (violation)="onTamper($event)">Pay</button>
  *
  * g.update(el => el.removeAttribute('disabled'));
- *
- * Inputs are read once, on init.
  */
 @Directive({
     selector: '[appStateGuard]',
     exportAs: 'stateGuard',
     standalone: true
 })
-export class StateGuardDirective implements OnInit, OnDestroy {
+export class StateGuardDirective implements OnInit, OnChanges, OnDestroy {
     @Input() protectedAttributes: AttributeList = 'all';
     @Input() maxAttempts = 3;
     @Output() readonly violation = new EventEmitter<StateGuardViolation>();
@@ -46,11 +38,14 @@ export class StateGuardDirective implements OnInit, OnDestroy {
     constructor(private readonly el: ElementRef<HTMLElement>) { }
 
     ngOnInit(): void {
-        this.guard = resolveStateGuard().guard(this.el.nativeElement, {
-            attributes: this.protectedAttributes,
-            maxAttempts: this.maxAttempts,
-            onViolation: (element, count, detail) => this.violation.emit({ element, count, ...detail })
-        });
+        this.createGuard();
+    }
+
+    ngOnChanges(changes: SimpleChanges): void {
+        if (!this.guard) return;
+        if (changes['protectedAttributes'] || changes['maxAttempts']) {
+            this.createGuard();
+        }
     }
 
     /** Authorized change. Returns fn's result, or undefined before init. */
@@ -58,8 +53,22 @@ export class StateGuardDirective implements OnInit, OnDestroy {
         return this.guard ? this.guard.exec(fn) : undefined;
     }
 
+    /** Reset the violation counter to 0. */
+    public resetCount(): void {
+        this.guard?.resetCount();
+    }
+
     ngOnDestroy(): void {
         if (this.guard) this.guard.disconnect();
         this.guard = null;
+    }
+
+    private createGuard(): void {
+        if (this.guard) this.guard.disconnect();
+        this.guard = resolveStateGuard().guard(this.el.nativeElement, {
+            attributes: this.protectedAttributes,
+            maxAttempts: this.maxAttempts,
+            onViolation: (element, count, detail) => this.violation.emit({ element, count, ...detail })
+        });
     }
 }

@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 — 2026-12-28
 
 ### Added
 - Native ESM entry point (`dist/state-guard.mjs`) and `package.json` `"exports"` map (`.` / `./react` / `./angular`).
 - TypeScript definitions for the React hook (`src/useStateGuard.d.ts`) and `resetCount` helper in `useStateGuard`.
 - TypeScript definitions for the core (`src/StateGuard.d.ts`, the `"types"` field in package.json). They cover `require`, `import` (esModuleInterop) and the `<script>` global. Tag-name selectors narrow the element type, and `onViolation`, `update()` and `exec()` are fully typed.
 - `npm run test:types`: compile-time tests, including `@ts-expect-error` cases, run in CI and before a release.
-- A Jest check that fails if the runtime API and the declarations drift apart.
+- `npm run check:sync` (`scripts/check-sync.js`): verifies versions, package `exports`, ESM/CJS bundles, types, and `CHANGELOG.md` stay in sync.
+- A Jest check that fails if the runtime API and the declarations drift apart, plus unit tests for `server/violation-logger.js`.
 
 ### Fixed
 - Re-entrant `update()` / `exec()` calls now use a lock depth counter and per-call snapshot rollback so nested updates cannot prematurely unlock the guard.
@@ -15,6 +16,9 @@
 - `server/violation-logger.js` now parses `TRUST_PROXY` env values (`'true'`, `'false'`, numeric hop count) properly.
 
 ### Changed
+- `StateGuardDirective` now imports `StateGuard` directly, supports `ngOnChanges`, and exposes `resetCount()`.
+- Registry uses `WeakMap` + `WeakRef` so detached DOM elements can be garbage-collected.
+- Removed `javascript-obfuscator` and `dist/state-guard.obf.js`.
 - The Angular directive uses the new types instead of `any`. `StateGuardViolation` now extends `ViolationDetail`.
 
 ## 2.0.0 — 2026-11-23
