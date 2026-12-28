@@ -72,8 +72,8 @@
         }
     },
     "devDependencies": {
-        "jest": "^29.0.0",
-        "jest-environment-jsdom": "^29.0.0",
+        "jest": "^30.5.2",
+        "jest-environment-jsdom": "^30.5.2",
         "terser": "^5.15.0",
         "typescript": "^5.9.3"
     }
