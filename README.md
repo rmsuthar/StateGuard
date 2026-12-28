@@ -146,7 +146,7 @@ onViolation: (el, count, detail) => {
 }
 ```
 
-[`server/violation-logger.js`](server/violation-logger.js) is an example Express endpoint (`npm install express express-rate-limit`). It validates and rate-limits reports, and writes them as JSON lines. Treat reports as low-trust signals, since attackers can forge or suppress them.
+[`server/violation-logger.js`](https://github.com/rmsuthar/StateGuard/blob/main/server/violation-logger.js) is an example Express endpoint (`npm install express express-rate-limit`). It validates and rate-limits reports, and writes them as JSON lines. Treat reports as low-trust signals, since attackers can forge or suppress them.
 
 ## Limitations
 
@@ -165,7 +165,7 @@ npm run build        # dist/state-guard.min.js
 npm run release      # test → bump minor → sync version → rebuild dist → commit & tag
 ```
 
-See [CHANGELOG.md](CHANGELOG.md) and the [wiki](docs/wiki/Home.md).
+See [CHANGELOG.md](https://github.com/rmsuthar/StateGuard/blob/main/CHANGELOG.md) and the [wiki](https://github.com/rmsuthar/StateGuard/blob/main/docs/wiki/Home.md).
 
 ## License
 

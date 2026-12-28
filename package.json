@@ -4,6 +4,14 @@
     "description": "Proactive DOM attribute protection library.",
     "license": "MIT",
     "author": "Ravindra M Suthar",
+    "homepage": "https://rmsuthar.github.io/StateGuard/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/rmsuthar/StateGuard.git"
+    },
+    "bugs": {
+        "url": "https://github.com/rmsuthar/StateGuard/issues"
+    },
     "keywords": [
         "dom-protection",
         "security",
