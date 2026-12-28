@@ -20,6 +20,8 @@
 - Violation `detail` payloads are frozen only when a callback will actually receive them (still frozen for all delivered reports).
 - A `FinalizationRegistry` prunes `activeGuards` entries for guards collected without `disconnect()`; explicit `disconnect()` unregisters eagerly.
 - `useStateGuard` compares attribute-list contents before re-serializing the dependency key, skipping `JSON.stringify` on repeat renders.
+- `watchParent: true` multiplexes sibling guards sharing a `parentNode` through a single shared `MutationObserver`.
+- `#handle()` fast-paths single-record batches without allocating a `Set`, and `#save()` / `#restore()` use indexed attribute loops without `Array.from`.
 
 ## 2.3.0 — 2026-12-28
 

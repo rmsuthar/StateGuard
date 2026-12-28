@@ -27,6 +27,8 @@
 
     /** @type {WeakMap<Element, Guard>} element -> active guard (does not retain detached elements) */
     const registry = new WeakMap();
+    /** @type {WeakMap<Node, { obs: MutationObserver, guards: Set<Guard> }>} shared parent observers */
+    const parentWatchers = new WeakMap();
     const hasWeakRef = typeof WeakRef === 'function';
     /** @type {Set<WeakRef<Guard>|Guard>} */
     const activeGuards = new Set();
@@ -98,7 +100,7 @@
         #lockDepth;
         #active;
         #obs;
-        #parentObs;
+        #watchedParent;
         #ref;
 
         /**
@@ -126,7 +128,7 @@
             this.#count = 0;
             this.#lockDepth = 0;
             this.#active = true;
-            this.#parentObs = null;
+            this.#watchedParent = null;
             this.#ref = null;
             this.#save();
             this.#watch(Observer);
@@ -144,7 +146,9 @@
         /** Record the element's current guarded attributes as the trusted state. */
         #save() {
             this.#snap = new Map();
-            for (const a of Array.from(this.#el.attributes)) {
+            const attrs = this.#el.attributes;
+            for (let i = 0; i < attrs.length; i++) {
+                const a = attrs[i];
                 if (this.isGuarded(a.name)) this.#snap.set(a.name, a.value);
             }
         }
@@ -156,13 +160,29 @@
             this.#obs.observe(this.#el, config);
 
             if (this.#watchParent && this.#el.parentNode) {
-                this.#parentObs = new Observer(records => this.#handleParent(records));
-                this.#parentObs.observe(this.#el.parentNode, { childList: true });
+                const parent = this.#el.parentNode;
+                let entry = parentWatchers.get(parent);
+                if (!entry) {
+                    const guards = new Set();
+                    const obs = new Observer(records => {
+                        let reverted = false;
+                        for (const g of Array.from(guards)) {
+                            if (g._onParentRecords(records)) reverted = true;
+                        }
+                        if (reverted) obs.takeRecords();
+                    });
+                    obs.observe(parent, { childList: true });
+                    entry = { obs, guards };
+                    parentWatchers.set(parent, entry);
+                }
+                entry.guards.add(this);
+                this.#watchedParent = parent;
             }
         }
 
-        #handleParent(records) {
-            if (this.#lockDepth > 0 || !this.#active) return;
+        /** @internal */
+        _onParentRecords(records) {
+            if (this.#lockDepth > 0 || !this.#active) return false;
             let removed = false;
             let replacement = null;
             let nextSibling = null;
@@ -183,43 +203,51 @@
                 }
                 break;
             }
-            if (!removed || !parent) return;
+            if (!removed || !parent) return false;
 
             if (replacement && replacement.parentNode === parent) {
                 parent.replaceChild(this.#el, replacement);
             } else if (!this.#el.isConnected) {
                 parent.insertBefore(this.#el, nextSibling && nextSibling.parentNode === parent ? nextSibling : null);
             }
-            this.#parentObs.takeRecords();
             this.#count++;
             this.#notify({
                 attribute: 'node',
                 attemptedValue: replacement ? replacement.tagName : null,
                 restoredValue: this.#el.tagName
             });
+            return true;
         }
 
         #expected(name) {
             return this.#snap.has(name) ? this.#snap.get(name) : null;
         }
 
+        #checkMutation(name) {
+            if (!name || !this.isGuarded(name)) return;
+            const restoredValue = this.#expected(name);
+            const attemptedValue = getAttr(this.#el, name);
+            // Already matches the trusted state (e.g. changed and changed back,
+            // or a record produced by our own revert) - not a violation.
+            if (attemptedValue === restoredValue) return;
+
+            this.#revert(name);
+            this.#count++;
+            this.#notify({ attribute: name, attemptedValue, restoredValue });
+        }
+
         #handle(records) {
             if (this.#lockDepth > 0 || !this.#active) return;
-            const seen = new Set();
-            for (const r of records) {
-                const name = r.attributeName;
-                if (!name || seen.has(name) || !this.isGuarded(name)) continue;
-                seen.add(name);
-
-                const restoredValue = this.#expected(name);
-                const attemptedValue = getAttr(this.#el, name);
-                // Already matches the trusted state (e.g. changed and changed back,
-                // or a record produced by our own revert) - not a violation.
-                if (attemptedValue === restoredValue) continue;
-
-                this.#revert(name);
-                this.#count++;
-                this.#notify({ attribute: name, attemptedValue, restoredValue });
+            if (records.length === 1) {
+                this.#checkMutation(records[0].attributeName);
+            } else {
+                const seen = new Set();
+                for (let i = 0; i < records.length; i++) {
+                    const name = records[i].attributeName;
+                    if (!name || seen.has(name)) continue;
+                    seen.add(name);
+                    this.#checkMutation(name);
+                }
             }
             // Drop the records generated by our own reverts so they are never
             // re-processed (this is what prevents an infinite revert loop).
@@ -245,8 +273,10 @@
 
         /** Restore every guarded attribute to the snapshot. */
         #restore() {
-            for (const a of Array.from(this.#el.attributes)) {
-                if (this.isGuarded(a.name) && !this.#snap.has(a.name)) removeAttr(this.#el, a.name);
+            const attrs = this.#el.attributes;
+            for (let i = 0; i < attrs.length; i++) {
+                const name = attrs[i].name;
+                if (this.isGuarded(name) && !this.#snap.has(name)) removeAttr(this.#el, name);
             }
             this.#snap.forEach((value, name) => {
                 if (this.isGuarded(name) && getAttr(this.#el, name) !== value) setAttr(this.#el, name, value);
@@ -299,9 +329,16 @@
             if (!this.#active) return;
             this.#active = false;
             this.#obs.disconnect();
-            if (this.#parentObs) {
-                this.#parentObs.disconnect();
-                this.#parentObs = null;
+            if (this.#watchedParent) {
+                const entry = parentWatchers.get(this.#watchedParent);
+                if (entry) {
+                    entry.guards.delete(this);
+                    if (entry.guards.size === 0) {
+                        entry.obs.disconnect();
+                        parentWatchers.delete(this.#watchedParent);
+                    }
+                }
+                this.#watchedParent = null;
             }
             if (registry.get(this.#el) === this) registry.delete(this.#el);
             if (this.#ref) {

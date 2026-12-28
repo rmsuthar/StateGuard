@@ -469,4 +469,23 @@ describe('options validation & environment', () => {
         expect(btn.parentNode).toBeNull();
         expect(onViolation).toHaveBeenCalledTimes(2);
     });
+
+    test('watchParent shares one parent observer across sibling guards', async () => {
+        const onViolation = jest.fn();
+        const wrap = mount('<div id="wrap"><button id="a" disabled></button><button id="b" disabled></button></div>');
+        const [a, b] = StateGuard.protect('#wrap button', { attributes: ['disabled'], maxAttempts: 1, onViolation, watchParent: true });
+
+        b.el.remove();
+        await flush();
+        expect(b.el.parentNode).toBe(wrap);
+        expect(onViolation).toHaveBeenCalledTimes(1);
+        expect(a.count).toBe(0);
+        expect(b.count).toBe(1);
+
+        a.disconnect();
+        b.el.remove();
+        await flush();
+        expect(b.el.parentNode).toBe(wrap);
+        expect(onViolation).toHaveBeenCalledTimes(2);
+    });
 });
