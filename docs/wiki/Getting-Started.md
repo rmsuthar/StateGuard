@@ -3,7 +3,7 @@
 ## Install
 
 ```bash
-npm install @rsuthar/state-guard-js
+npm install @rsuthar/state-guard-js     # or: yarn add / pnpm add
 ```
 
 Or load it from a CDN:
@@ -12,7 +12,12 @@ Or load it from a CDN:
 <script src="https://cdn.jsdelivr.net/npm/@rsuthar/state-guard-js/dist/state-guard.min.js"></script>
 ```
 
-The build is UMD. A plain `<script>` defines `window.StateGuard`. Under CommonJS or a bundler, `require`/`import` return the same object, and it is safe to import during SSR.
+Module formats:
+
+- A plain `<script>` defines the `window.StateGuard` global (UMD).
+- Under CommonJS or a bundler, `require('@rsuthar/state-guard-js')` returns the same object.
+- Native ESM (`import StateGuard from '@rsuthar/state-guard-js'`) resolves to `dist/state-guard.mjs`, which re-exports the full API including named exports (`protect`, `guard`, `update`, …).
+- Importing is safe during SSR: the module does no DOM access at load time.
 
 ## Protect an element
 
@@ -27,11 +32,13 @@ The build is UMD. A plain `<script>` defines `window.StateGuard`. Under CommonJS
 </script>
 ```
 
-Removing `disabled` in DevTools now puts it straight back.
+Removing `disabled` in DevTools now puts it straight back. `detail` is `{ attribute, attemptedValue, restoredValue }`, where `null` means the attribute is absent.
+
+`protect` accepts a CSS selector, a single `Element`, or a `NodeList`/array of elements, and returns the created guards. The `options` argument is optional — `StateGuard.protect('#pay')` guards all attributes with the default threshold of 3.
 
 ## Change a protected element from your own code
 
-Make the change inside `StateGuard.update`, so the new state becomes the trusted snapshot. If the callback throws, the change is rolled back.
+Make the change inside `StateGuard.update`, so the new state becomes the trusted snapshot. The callback must be synchronous. If it throws, the change is rolled back and the error is re-thrown.
 
 ```js
 StateGuard.update(document.getElementById('pay'), el => {
@@ -39,8 +46,29 @@ StateGuard.update(document.getElementById('pay'), el => {
 });
 ```
 
-If you set the attribute directly (`btn.disabled = false`), StateGuard treats it as tampering and reverts it.
+If you set the attribute directly (`btn.disabled = false`), StateGuard treats it as tampering and reverts it. That applies to your own code too: only changes inside `update()` (or `guard.exec()`) are authorized.
+
+## Report tampering (optional)
+
+Point `onViolation` at your backend once the threshold is reached:
+
+```js
+onViolation: (el, count, detail) => {
+  navigator.sendBeacon('/api/security/violation', new Blob([JSON.stringify({
+    elementId: el.id, elementTag: el.tagName, attribute: detail.attribute,
+    attempts: count, timestamp: new Date().toISOString()
+  })], { type: 'application/json' }));
+}
+```
+
+The repo ships an example endpoint, [server/violation-logger.js](https://github.com/rmsuthar/StateGuard/blob/main/server/violation-logger.js). See [Violation Reporting Server](Violation-Reporting-Server). Treat reports as low-trust telemetry — attackers can forge or suppress them.
 
 ## Try the demo
 
-Open `index.html` in a browser (serve the repo root so `src/StateGuard.js` resolves), then try removing `disabled` from the button in DevTools.
+Open `index.html` in a browser (serve the repo root so `src/StateGuard.js` resolves), then try removing `disabled` from the button in DevTools. The "Unlock via Authorized Script" button shows the same change made legitimately through `StateGuard.update`.
+
+## Next steps
+
+- Full method and option reference: [API Reference](API-Reference)
+- React hook and Angular directive: [Framework Integration](Framework-Integration)
+- What StateGuard can and cannot promise: [Security Model](Security-Model)

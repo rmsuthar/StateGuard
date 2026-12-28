@@ -4,7 +4,7 @@
 
 | Command | What it does |
 |---|---|
-| `npm test` | Jest. Core suite in jsdom, plus a Node-environment suite and dist checks |
+| `npm test` | Jest: core suite in jsdom, plus Node-environment, dist and `.d.ts`-sync suites (43 tests) |
 | `npm run build` | `terser` → `dist/state-guard.min.js` (keeps the `/*!` license banner) |
 | `npm run test:types` | `tsc` over `tests/types/`, which checks the `.d.ts` against real usage and `@ts-expect-error` cases |
 | `npm run release` | `npm test && npm run test:types && npm version minor` |
@@ -20,9 +20,13 @@ Because the rebuild happens in the `version` hook, the release commit and tag co
 | `tests/node-env.test.js` | The module loads with no `window` or `document` |
 | `tests/types-sync.test.js` | Members of `StateGuardStatic` and `Guard` in the `.d.ts` match the runtime API; `"types"` points at a published file |
 | `tests/types/*.ts` | Compile-time type tests (module import and UMD global). Run by `npm run test:types`, not Jest |
-| `tests/dist.test.js` | `dist/state-guard.min.js` exposes the same API and version as the source. The source version equals `package.json` |
+| `tests/dist.test.js` | `dist/state-guard.min.js` exposes the same API and version as the source; `dist/state-guard.mjs` exists and re-exports every API member; the source version equals `package.json` |
 
 MutationObserver delivery is asynchronous, so tests `await` a `setTimeout(0)` flush after each mutation.
+
+## Version sync
+
+The version lives in `package.json`. `scripts/sync-version.js` copies it into the `VERSION` constant in `src/StateGuard.js` during the npm `version` hook, then rebuilds `dist/`. If the two ever disagree, `tests/dist.test.js` fails.
 
 ## CI
 

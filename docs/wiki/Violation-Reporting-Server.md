@@ -11,7 +11,7 @@ node server/violation-logger.js
 |---|---|---|
 | `PORT` | `3000` | Listen port |
 | `STATEGUARD_LOG` | `server/tamper-incidents.log` | Log file path |
-| `TRUST_PROXY` | off | Passed to `app.set('trust proxy')` so that `req.ip` is correct behind a proxy |
+| `TRUST_PROXY` | off (`false`) | Passed to `app.set('trust proxy')` so that `req.ip` is correct behind a proxy. Accepts `'true'`, `'false'`, or a numeric hop count |
 
 The module exports `app`. It only starts listening when run directly, so you can mount it or test it with supertest.
 
@@ -29,9 +29,18 @@ The module exports `app`. It only starts listening when run directly, so you can
 | `429 {"status":"rate_limited"}` | More than 30 reports per IP per minute |
 | `413` | Body larger than 4 KB |
 
-Each report is written as **one JSON line**, with a server-side `receivedAt` timestamp. String fields are truncated and stripped of control characters, which prevents log injection. If `attempts > 10`, the server also logs a CRITICAL line. That is the place to connect your alerting.
+Each report is written as **one JSON line** with this shape:
+
+```json
+{ "receivedAt": "…", "ip": "…", "elementId": "…", "elementTag": "…",
+  "attribute": "…", "attempts": 4, "clientTimestamp": "…", "userAgent": "…" }
+```
+
+`receivedAt` uses the server clock — the client timestamp is informational only. String fields are truncated (32–512 chars depending on the field) and stripped of control characters, which prevents log injection. If `attempts > 10`, the server also logs a CRITICAL line. That is the place to connect your alerting.
 
 ## Production notes
+
 - The rate limiter is in memory and per process. Use a shared store (such as Redis) when running several instances.
 - Add authentication (a session or CSRF token) if you want to link reports to users.
 - Cross-origin pages cannot post to it because there is no CORS setup.
+- Reports are untrusted client input: attackers can forge, replay or suppress them. Treat them as telemetry, not evidence.
