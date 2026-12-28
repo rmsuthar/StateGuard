@@ -11,5 +11,5 @@
         "skipLibCheck": false,
         "noUnusedLocals": false
     },
-    "files": ["module-usage.ts", "global-usage.ts", "../../src/StateGuard.d.ts"]
+    "files": ["module-usage.ts", "global-usage.ts", "../../src/StateGuard.d.ts", "../../src/useStateGuard.d.ts"]
 }

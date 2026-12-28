@@ -3,9 +3,16 @@
 ## Unreleased
 
 ### Added
+- Native ESM entry point (`dist/state-guard.mjs`) and `package.json` `"exports"` map (`.` / `./react` / `./angular`).
+- TypeScript definitions for the React hook (`src/useStateGuard.d.ts`) and `resetCount` helper in `useStateGuard`.
 - TypeScript definitions for the core (`src/StateGuard.d.ts`, the `"types"` field in package.json). They cover `require`, `import` (esModuleInterop) and the `<script>` global. Tag-name selectors narrow the element type, and `onViolation`, `update()` and `exec()` are fully typed.
 - `npm run test:types`: compile-time tests, including `@ts-expect-error` cases, run in CI and before a release.
 - A Jest check that fails if the runtime API and the declarations drift apart.
+
+### Fixed
+- Re-entrant `update()` / `exec()` calls now use a lock depth counter and per-call snapshot rollback so nested updates cannot prematurely unlock the guard.
+- `save()` now snapshots only guarded attributes and `isGuarded()` uses a `Set` for O(1) lookup.
+- `server/violation-logger.js` now parses `TRUST_PROXY` env values (`'true'`, `'false'`, numeric hop count) properly.
 
 ### Changed
 - The Angular directive uses the new types instead of `any`. `StateGuardViolation` now extends `ViolationDetail`.

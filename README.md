@@ -148,7 +148,6 @@ onViolation: (el, count, detail) => {
 - Only the element's own attributes are guarded. Text, children, and replacing the node (`outerHTML`) are not detected.
 - `update()` callbacks must be synchronous.
 - Guards hold a reference to their element. Call `unprotect()` or `guard.disconnect()` when you remove guarded elements.
-- `dist/state-guard.obf.js` is harder to read, but its API is public like any other build. Obfuscation is not protection.
 
 ## Development
 
@@ -156,7 +155,6 @@ onViolation: (el, count, detail) => {
 npm test             # Jest + jsdom
 npm run test:types   # type-check the .d.ts against usage tests
 npm run build        # dist/state-guard.min.js
-npm run obfuscate    # dist/state-guard.obf.js
 npm run release      # test → bump minor → sync version → rebuild dist → commit & tag
 ```
 

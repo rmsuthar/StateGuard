@@ -64,11 +64,12 @@
             const o = normalizeOptions(opt);
             this.el = el;
             this.attrs = o.attrs;
+            this.attrSet = o.attrs === 'all' ? null : new Set(o.attrs);
             this.limit = o.limit;
             this.callback = o.onViolation;
             this.snap = new Map();
             this.count = 0;
-            this.locked = false;
+            this.lockDepth = 0;
             this.active = true;
             this.save();
             this.watch();
@@ -76,13 +77,15 @@
 
         /** True if changes to `name` are reverted by this guard. */
         isGuarded(name) {
-            return this.attrs === 'all' || this.attrs.includes(name);
+            return this.attrSet === null || this.attrSet.has(name);
         }
 
-        /** Record the element's current attributes as the trusted state. */
+        /** Record the element's current guarded attributes as the trusted state. */
         save() {
             this.snap = new Map();
-            for (const a of Array.from(this.el.attributes)) this.snap.set(a.name, a.value);
+            for (const a of Array.from(this.el.attributes)) {
+                if (this.isGuarded(a.name)) this.snap.set(a.name, a.value);
+            }
         }
 
         watch() {
@@ -97,7 +100,7 @@
         }
 
         handle(records) {
-            if (this.locked || !this.active) return;
+            if (this.lockDepth > 0 || !this.active) return;
             const seen = new Set();
             for (const r of records) {
                 const name = r.attributeName;
@@ -155,7 +158,8 @@
             if (typeof fn !== 'function') throw new TypeError('StateGuard: update callback must be a function');
             if (!this.active) throw new Error('StateGuard: this guard has been disconnected');
 
-            this.locked = true;
+            const prevSnap = new Map(this.snap);
+            this.lockDepth++;
             let ok = false;
             try {
                 const result = fn(this.el);
@@ -165,11 +169,15 @@
                 }
                 return result;
             } finally {
-                if (ok) this.save();
-                else this.restore();
-                // Our own mutations are authorized: discard their records.
-                this.obs.takeRecords();
-                this.locked = false;
+                if (ok) {
+                    this.save();
+                } else {
+                    this.snap = prevSnap;
+                    this.restore();
+                }
+                this.lockDepth--;
+                // Our own mutations are authorized: discard their records once the outermost update finishes.
+                if (this.lockDepth === 0) this.obs.takeRecords();
             }
         }
 

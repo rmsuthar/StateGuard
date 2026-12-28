@@ -18,7 +18,23 @@
         "typescript"
     ],
     "main": "dist/state-guard.min.js",
+    "module": "dist/state-guard.mjs",
     "types": "src/StateGuard.d.ts",
+    "exports": {
+        ".": {
+            "types": "./src/StateGuard.d.ts",
+            "import": "./dist/state-guard.mjs",
+            "require": "./dist/state-guard.min.js"
+        },
+        "./react": {
+            "types": "./src/useStateGuard.d.ts",
+            "import": "./src/useStateGuard.js"
+        },
+        "./angular": {
+            "types": "./src/state-guard.dir.ts",
+            "import": "./src/state-guard.dir.ts"
+        }
+    },
     "publishConfig": {
         "access": "public"
     },
@@ -31,8 +47,7 @@
     "scripts": {
         "test": "jest --forceExit --detectOpenHandles",
         "build": "mkdir -p dist && terser src/StateGuard.js -o dist/state-guard.min.js --compress --mangle --comments '/^!/'",
-        "obfuscate": "javascript-obfuscator src/StateGuard.js --output dist/state-guard.obf.js --self-defending true",
-        "version": "node scripts/sync-version.js && npm run build && npm run obfuscate && git add src/StateGuard.js dist",
+        "version": "node scripts/sync-version.js && npm run build && git add src/StateGuard.js dist",
         "release": "npm test && npm run test:types && npm version minor",
         "test:types": "tsc -p tests/types/tsconfig.json"
     },
@@ -44,7 +59,6 @@
         ]
     },
     "devDependencies": {
-        "javascript-obfuscator": "^4.0.0",
         "jest": "^29.0.0",
         "jest-environment-jsdom": "^29.0.0",
         "terser": "^5.15.0",

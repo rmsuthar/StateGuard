@@ -15,8 +15,14 @@ const LOG_FILE = process.env.STATEGUARD_LOG || path.join(__dirname, 'tamper-inci
 const CRITICAL_ATTEMPTS = 10;
 const RATE_LIMIT = { windowMs: 60_000, max: 30 }; // per IP
 
+function parseTrustProxy(raw) {
+    if (!raw || raw === 'false') return false;
+    if (raw === 'true') return true;
+    return /^\d+$/.test(raw) ? Number(raw) : raw;
+}
+
 const app = express();
-app.set('trust proxy', process.env.TRUST_PROXY || false);
+app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
 app.use(express.json({ limit: '4kb' }));
 
 const clean = (value, max = 256) =>

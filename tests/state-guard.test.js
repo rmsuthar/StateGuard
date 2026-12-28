@@ -265,6 +265,37 @@ describe('authorized updates', () => {
         expect(btn.hasAttribute('disabled')).toBe(true);
         expect(btn.dataset.flagged).toBe('true');
     });
+
+    test('nested update() calls keep the outer lock active and roll back cleanly', async () => {
+        const onViolation = jest.fn();
+        const btn = mount('<button id="b" disabled class="a"></button>');
+        StateGuard.protect('#b', { maxAttempts: 1, onViolation });
+
+        StateGuard.update(btn, el => {
+            el.removeAttribute('disabled');
+            StateGuard.update(el, inner => inner.setAttribute('data-step', '1'));
+            el.className = 'b';
+        });
+        await flush();
+
+        expect(btn.hasAttribute('disabled')).toBe(false);
+        expect(btn.dataset.step).toBe('1');
+        expect(btn.className).toBe('b');
+        expect(onViolation).not.toHaveBeenCalled();
+
+        expect(() => StateGuard.update(btn, el => {
+            el.setAttribute('disabled', '');
+            expect(() => StateGuard.update(el, inner => {
+                inner.className = 'broken';
+                throw new Error('inner fail');
+            })).toThrow('inner fail');
+            throw new Error('outer fail');
+        })).toThrow('outer fail');
+        await flush();
+
+        expect(btn.hasAttribute('disabled')).toBe(false);
+        expect(btn.className).toBe('b');
+    });
 });
 
 describe('lifecycle & registry', () => {

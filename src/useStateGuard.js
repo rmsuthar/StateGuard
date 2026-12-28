@@ -43,7 +43,12 @@ export function useStateGuard(options = {}) {
     /** Authorized change. Returns fn's result, or undefined before mount. */
     const safeUpdate = useCallback(fn => (guardRef.current ? guardRef.current.exec(fn) : undefined), []);
 
-    return { elRef, safeUpdate };
+    /** Reset the violation counter to 0. */
+    const resetCount = useCallback(() => {
+        if (guardRef.current) guardRef.current.resetCount();
+    }, []);
+
+    return { elRef, safeUpdate, resetCount };
 }
 
 export default useStateGuard;

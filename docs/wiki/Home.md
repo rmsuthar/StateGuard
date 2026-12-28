@@ -17,7 +17,6 @@ StateGuard.js watches the attributes of DOM elements and reverts changes that di
 | `src/state-guard.dir.ts` | Angular standalone directive |
 | `server/violation-logger.js` | Example Express endpoint: validates, rate-limits and logs tamper reports |
 | `dist/state-guard.min.js` | Terser-minified build (the package `main`) |
-| `dist/state-guard.obf.js` | Obfuscated build (`javascript-obfuscator --self-defending`) |
 | `index.html` | Local demo page |
 | `tests/` | Jest suites: core (jsdom), Node/SSR import, dist consistency |
 | `scripts/sync-version.js` | Copies the package version into the source during `npm version` |

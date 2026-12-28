@@ -17,8 +17,6 @@ Anyone with DevTools open can bypass it in seconds:
 | Skip the UI | Call the underlying API with `fetch`/`curl` |
 | Disable JS / block the script | Browser settings or an extension |
 
-Obfuscation (`dist/state-guard.obf.js`) slows down reading the code, but it does not hide the global `StateGuard` API. The README says the self-defending build triggers a `debugger` loop. That is not what `--self-defending` does: it makes the code stop working if it is reformatted. The flag for anti-debugging is `--debug-protection`.
-
 ## Guidance
 
 1. **The server must authorize every action.** Treat StateGuard as UX hardening and a source of telemetry, never as a control.

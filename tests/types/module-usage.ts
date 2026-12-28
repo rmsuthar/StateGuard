@@ -87,4 +87,18 @@ const inputOpts: GuardOptions<HTMLInputElement> = {
 };
 StateGuard.protect(document.querySelectorAll('input'), inputOpts);
 
+// ── React hook types ───────────────────────────────────────────────────────
+import useStateGuard from '../../src/useStateGuard';
+const hookRes = useStateGuard<HTMLButtonElement>({
+    attributes: ['disabled'],
+    onViolation: el => el.disabled
+});
+hookRes.elRef.current = btn;
+const updated: boolean | undefined = hookRes.safeUpdate(el => {
+    el.disabled = false;
+    return true;
+});
+hookRes.resetCount();
+void updated;
+
 export {};
