@@ -148,6 +148,15 @@ onViolation: (el, count, detail) => {
 
 [`server/violation-logger.js`](https://github.com/rmsuthar/StateGuard/blob/main/server/violation-logger.js) is an example Express endpoint (`npm install express express-rate-limit`). It validates and rate-limits reports, and writes them as JSON lines. Treat reports as low-trust signals, since attackers can forge or suppress them.
 
+## Performance & Scale
+
+- **~0 idle CPU:** `MutationObserver` with native `attributeFilter` only wakes when a guarded attribute actually changes—hundreds or thousands of idle controls cost nothing.
+- **Batched per microtask:** rapid edits in the same tick are deduplicated and reverted once, with a zero-allocation fast path for single-attribute changes.
+- **Shared parent observer:** `watchParent: true` multiplexes sibling guards under the same `parentNode` through a single `MutationObserver`.
+- **GC-friendly:** `WeakMap` + `WeakRef` + `FinalizationRegistry` allow detached elements to be garbage-collected automatically.
+
+*(Scope `protect()` to specific interactive controls rather than `protect('*')` or high-churn list containers with `watchParent: true`.)*
+
 ## Limitations
 
 - Only the element's own attributes are guarded. Text and children are not detected, and replacing the node (`outerHTML`) is only reverted with `watchParent: true`.

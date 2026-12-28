@@ -549,7 +549,11 @@
           </div>
           <div class="feature-card">
             <h3>Hardened Runtime</h3>
-            <p>Private <code>#</code> fields, frozen public API &amp; detail payloads, cached native DOM methods, and a <code>WeakMap</code> registry.</p>
+            <p>Private <code>#</code> fields, frozen public API &amp; detail payloads, cached native DOM methods, and a <code>WeakMap</code> + <code>FinalizationRegistry</code> lifecycle.</p>
+          </div>
+          <div class="feature-card">
+            <h3>~0 Idle CPU at Scale</h3>
+            <p>Native <code>attributeFilter</code> wakes only on guarded mutations, sibling <code>watchParent</code> guards share one observer, and hot paths avoid allocations.</p>
           </div>
           <div class="feature-card">
             <h3>React, Angular &amp; TypeScript</h3>
