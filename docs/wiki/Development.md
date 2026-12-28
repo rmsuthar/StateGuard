@@ -31,4 +31,6 @@ The version lives in `package.json`. `scripts/sync-version.js` copies it into th
 ## CI
 
 `.github/workflows/ci.yml` runs on push and on pull requests across Node 18, 20 and 22:
-`npm ci` → build → test → test:types. On Node 20 it also fails the job if the committed `dist/state-guard.min.js` differs from a fresh build, and uploads `dist/` as an artifact.
+`npm ci` → build → test → test:types → check:sync. On Node 20 it also fails the job if the committed `dist/state-guard.min.js` differs from a fresh build, and uploads `dist/` as an artifact.
+
+`.github/workflows/publish.yml` runs when a `v*` tag is pushed: it runs the full build, test, type, and sync checks, verifies the tag matches `package.json`, and publishes to npm with provenance using `secrets.NPM_TOKEN`.
