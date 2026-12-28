@@ -33,12 +33,12 @@ The 2026-11-23 code review found the following problems in v1.1.0. All of them a
 | Node replacement (`outerHTML`) silently dropped the guard | Opt-in `watchParent` mode reverts removal/replacement |
 | API and prototype patchable from page JS | Frozen API/prototype/options/details, private fields, native DOM methods captured at load |
 | No React adapter or server tests | `tests/adapters.test.js` (`vm` harness, no `react` dep) and `tests/server.test.js` (mocked `express`) |
+| No Angular directive tests | Same file: the real `.dir.ts` transpiled and run against stubbed `@angular/core` |
 | No coverage or size gates; manual releases | `test:coverage` thresholds, 2500 B gzip cap in `check:sync`, auto-publish on `v*` tags |
 | One parent observer per guarded element; per-record allocations | Shared `parentWatchers` observer per parent; indexed scans and single-record fast path |
 
 ## Still open
 
-- **No Angular directive tests.** The React hook is covered, but testing the directive still needs Angular test tooling.
 - **Adapters don't expose `watchParent`/`token`.** Only the core API supports node protection and capability tokens.
 - **`destruct()`/`unprotect()` are ungated** even when a token is set — by design, since legitimate teardown needs them, but it bounds what the token promises.
 - **`watchParent` limits:** the element must have a parent when guarded; moves to another parent and ancestor (subtree) removal are not detected.

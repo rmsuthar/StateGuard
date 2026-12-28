@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Angular directive tests in `tests/adapters.test.js`: the real `state-guard.dir.ts` is transpiled with the repo's `typescript` and run in a `vm` sandbox with stubbed `@angular/core`, covering init protection, violation emission, `update()`, `resetCount()`, `ngOnChanges` recreation, and destroy cleanup.
+
 ## 2.4.1 — 2026-12-28
 
 ### Fixed

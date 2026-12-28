@@ -50,4 +50,4 @@ unlock() { this.g.update(el => el.removeAttribute('disabled')); }
 
 ## Testing note
 
-The React hook is covered by `tests/adapters.test.js`, which runs the real hook source in a `vm` sandbox against stubbed React hooks — no `react` dependency needed. It checks mount protection, `safeUpdate`, `resetCount`, and unmount cleanup. The Angular directive has no automated tests yet; the core APIs it depends on (`guard`, `exec`, `disconnect`, `resetCount`, the `onViolation` detail) are covered by `tests/state-guard.test.js`.
+Both adapters are covered by `tests/adapters.test.js` with no framework dependencies installed. The React hook runs in a `vm` sandbox against stubbed React hooks (mount protection, `safeUpdate`, `resetCount`, unmount cleanup). The Angular directive is transpiled with the repo's `typescript` and run against a stubbed `@angular/core` (init protection, violation emission, `update()`, `resetCount()`, `ngOnChanges` recreation, destroy cleanup).
